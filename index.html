@@ -4,30 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>World Cities Population Sorter</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="bg-decoration"></div>
-
-  <div class="container">
-    <header class="hero">
-      <div class="hero-content">
-        <span class="eyebrow">Logistik &amp; Ekspansi Wilayah</span>
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <p class="tag">Strategy Pattern &bull; Population Priority</p>
         <h1>World Cities Population Sorter</h1>
-        <p>Pemeringkatan kota berdasarkan jumlah penduduk menggunakan dataset global.</p>
+        <p class="subtitle">Perbandingan Insertion Sort (Iteratif) &amp; Merge Sort (Rekursif)</p>
       </div>
-      <div class="hero-badge" id="datasetInfo">
-        <span class="dot"></span>
-        <span>Memuat dataset...</span>
-      </div>
+      <div class="badge" id="datasetInfo">Memuat dataset...</div>
     </header>
 
-    <section class="card control-card">
-      <form id="sortForm" class="form-grid">
-        <div class="field">
+    <section class="panel">
+      <form id="sortForm" class="controls">
+        <div class="input-group">
           <label for="algoSelect">Algoritma Sorting</label>
           <select id="algoSelect" name="algo">
             <option value="insertion">Insertion Sort (Iteratif)</option>
@@ -35,12 +27,12 @@
           </select>
         </div>
 
-        <div class="field">
+        <div class="input-group">
           <label for="sizeInput">Ukuran Data (n)</label>
           <input id="sizeInput" name="n" type="number" min="1" max="50000" value="100" required />
         </div>
 
-        <div class="field">
+        <div class="input-group">
           <label for="scenarioSelect">Skenario Data</label>
           <select id="scenarioSelect" name="scenario">
             <option value="best">Hampir Terurut (Best Case)</option>
@@ -49,36 +41,54 @@
           </select>
         </div>
 
-        <div class="field action-field">
-          <button type="submit" class="btn-run">Jalankan</button>
+        <div class="input-group btn-col">
+          <button type="submit" class="btn-primary">Jalankan Sorting</button>
         </div>
       </form>
 
-      <div class="presets-bar">
-        <span class="presets-label">Preset ukuran n:</span>
-        <div class="presets">
-          <button type="button" class="preset-btn active" data-n="100">100</button>
-          <button type="button" class="preset-btn" data-n="250">250</button>
-          <button type="button" class="preset-btn" data-n="500">500</button>
-          <button type="button" class="preset-btn" data-n="700">700</button>
-          <button type="button" class="preset-btn" data-n="850">850</button>
-          <button type="button" class="preset-btn" data-n="1000">1000</button>
-        </div>
+      <div class="preset-row">
+        <span>Preset cepat n:</span>
+        <button type="button" class="preset-btn active" data-n="100">100</button>
+        <button type="button" class="preset-btn" data-n="250">250</button>
+        <button type="button" class="preset-btn" data-n="500">500</button>
+        <button type="button" class="preset-btn" data-n="700">700</button>
+        <button type="button" class="preset-btn" data-n="850">850</button>
+        <button type="button" class="preset-btn" data-n="1000">1000</button>
       </div>
 
-      <div id="statusMsg" class="status-msg" role="status"></div>
+      <p id="statusMsg" class="status" role="status"></p>
     </section>
 
-    <section class="card table-card">
-      <div class="table-header">
-        <div>
-          <h2>Daftar Prioritas Kota</h2>
-          <p class="table-subtitle">Data sampel kota dari World Cities Database</p>
+    <section class="metrics">
+      <article class="metric-card accent-indigo">
+        <span class="metric-label">Algoritma &amp; Skenario</span>
+        <strong class="metric-value" id="statAlgo">Insertion Sort (Iteratif)</strong>
+        <div class="chips">
+          <span class="chip" id="statN">n = 100</span>
+          <span class="chip warm" id="statScenario">Acak (Average Case)</span>
         </div>
-        <span class="table-note" id="tableSummary">Menampilkan maksimal 50 baris</span>
+      </article>
+
+      <article class="metric-card accent-emerald">
+        <span class="metric-label">Waktu Eksekusi (Sorting)</span>
+        <strong class="metric-value" id="statTime">0.0000 ms</strong>
+        <span class="metric-sub" id="statTimeUs">0.0 µs (sorting saja)</span>
+      </article>
+
+      <article class="metric-card accent-amber">
+        <span class="metric-label">Jumlah Perbandingan</span>
+        <strong class="metric-value" id="statComparisons">0</strong>
+        <span class="metric-sub">Total perbandingan populasi</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="table-top">
+        <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
+        <span class="pill" id="tableSummary">Menampilkan 0 dari 0 data</span>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -92,7 +102,7 @@
           </thead>
           <tbody id="resultBody">
             <tr>
-              <td colspan="6" class="empty-row">Memuat daftar kota...</td>
+              <td colspan="6" class="empty-row">Belum ada data yang diurutkan.</td>
             </tr>
           </tbody>
         </table>
