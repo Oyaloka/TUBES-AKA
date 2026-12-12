@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prioritas Kota Berdasarkan Jumlah Penduduk</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>World Cities Population Sorter</h1>
+        <p>Analisis <strong>Insertion Sort (Iteratif)</strong> &amp; <strong>Merge Sort (Rekursif)</strong> berbasis Strategy Pattern</p>
+      </div>
+      <div class="hero-badge" id="datasetInfo">Memuat dataset...</div>
+    </header>
+
+    <section class="card">
+      <form id="sortForm" class="form-grid">
+        <div class="field">
+          <label for="algoSelect">Algoritma Sorting</label>
+          <select id="algoSelect" name="algo">
+            <option value="insertion">Insertion Sort (Iteratif)</option>
+            <option value="merge">Merge Sort (Rekursif)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sizeInput">Ukuran Data (n)</label>
+          <input id="sizeInput" name="n" type="number" min="1" max="50000" value="100" required />
+        </div>
+
+        <div class="field">
+          <label for="scenarioSelect">Skenario Data</label>
+          <select id="scenarioSelect" name="scenario">
+            <option value="best">Hampir Terurut (Best Case)</option>
+            <option value="average" selected>Acak (Average Case)</option>
+            <option value="worst">Terurut Terbalik (Worst Case)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn-run">Jalankan Sorting</button>
+        </div>
+      </form>
+
+      <div class="presets">
+        <span>Preset cepat n:</span>
+        <button type="button" class="preset-btn" data-n="100">100</button>
+        <button type="button" class="preset-btn" data-n="250">250</button>
+        <button type="button" class="preset-btn" data-n="500">500</button>
+        <button type="button" class="preset-btn" data-n="700">700</button>
+        <button type="button" class="preset-btn" data-n="850">850</button>
+        <button type="button" class="preset-btn" data-n="1000">1000</button>
+      </div>
+
+      <div id="statusMsg" class="status-msg" role="status"></div>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card accent-indigo">
+        <div class="stat-label">Algoritma &amp; Skenario</div>
+        <div class="stat-value" id="statAlgo">-</div>
+        <div class="stat-meta">
+          <span class="badge badge-n" id="statN">n = -</span>
+          <span class="badge badge-avg" id="statScenario">-</span>
+        </div>
+      </div>
+
+      <div class="stat-card accent-teal">
+        <div class="stat-label">Waktu Eksekusi (Sorting)</div>
+        <div class="stat-value" id="statTime">-</div>
+        <div class="stat-sub" id="statTimeUs">Waktu murni algoritma</div>
+      </div>
+
+      <div class="stat-card accent-amber">
+        <div class="stat-label">Jumlah Perbandingan</div>
+        <div class="stat-value" id="statComparisons">-</div>
+        <div class="stat-sub">Total perbandingan populasi</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-header">
+        <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
+        <span class="table-note" id="tableSummary">Menampilkan maksimal 50 baris teratas</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Kota</th>
+              <th>Negara</th>
+              <th class="num">Population</th>
+              <th class="num">Lat</th>
+              <th class="num">Lng</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody">
+            <tr>
+              <td colspan="6" class="empty-row">Belum ada data yang diurutkan.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="strategies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
