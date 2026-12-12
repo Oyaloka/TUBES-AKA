@@ -1,4 +1,47 @@
-class SortResult {
+
+class CitySortStrategy {
+  getName() {
+    throw new Error("Method getName() harus diimplementasikan.");
+  }
+
+  sort(_cities) {
+    throw new Error("Method sort() harus diimplementasikan.");
+  }
+}
+
+class InsertionSortStrategy extends CitySortStrategy {
+  getName() {
+    return "Insertion Sort (Iteratif)";
+  }
+
+  sort(cities) {
+    return cities.slice();
+  }
+}
+
+class MergeSortStrategy extends CitySortStrategy {
+  getName() {
+    return "Merge Sort (Rekursif)";
+  }
+
+  sort(cities) {
+   return cities.slice();
+  }
+}
+
+class CitySorter {
+  constructor(strategy) {
+    this.strategy = strategy;
+  }
+
+  setStrategy(strategy) {
+    this.strategy = strategy;
+  }
+
+  executeSort(cities) {
+    return this.strategy.sort(cities);
+  }
+}class SortResult {
   constructor(sortedCities, executionTimeMs, comparisons, strategyName) {
     this.sortedCities = sortedCities;
     this.executionTimeMs = executionTimeMs;
