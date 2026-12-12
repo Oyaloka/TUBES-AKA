@@ -8,32 +8,32 @@ const strategies = {
 const sorter = new CitySorter(strategies.insertion);
 
 document.addEventListener("DOMContentLoaded", async () => {
-  setupEventListeners();
+  setupEvents();
   await loadDataset();
 });
 
-function setupEventListeners() {
+function setupEvents() {
   const form = document.getElementById("sortForm");
   const sizeInput = document.getElementById("sizeInput");
-  const presetButtons = document.querySelectorAll(".preset-btn");
+  const presetBtns = document.querySelectorAll(".preset-btn");
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    runProcess();
+    runSorting();
   });
 
-  presetButtons.forEach((btn) => {
+  presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      presetButtons.forEach((b) => b.classList.remove("active"));
+      presetBtns.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       sizeInput.value = btn.dataset.n;
-      runProcess();
+      runSorting();
     });
   });
 
   sizeInput.addEventListener("input", () => {
     const val = sizeInput.value;
-    presetButtons.forEach((b) => {
+    presetBtns.forEach((b) => {
       b.classList.toggle("active", b.dataset.n === val);
     });
   });
@@ -42,57 +42,55 @@ function setupEventListeners() {
 async function loadDataset() {
   const badge = document.getElementById("datasetInfo");
   try {
-    const response = await fetch("Data/worldcities.csv");
-    if (!response.ok) {
-      throw new Error(`Gagal memuat CSV (HTTP ${response.status})`);
+    const res = await fetch("Data/worldcities.csv");
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
     }
-    const text = await response.text();
-    allCities = parseWorldCitiesCsv(text);
+    const text = await res.text();
+    allCities = parseCsv(text);
 
-    badge.innerHTML = `<span class="dot"></span><span>${allCities.length.toLocaleString("en-US")} Kota Termuat</span>`;
-    setStatus("Dataset berhasil dimuat. Silakan pilih parameter lalu klik Jalankan.");
-    runProcess();
+    badge.textContent = `${allCities.length.toLocaleString("en-US")} Kota Termuat`;
+    setStatus("Dataset siap digunakan. Klik Jalankan Sorting untuk menguji.");
+    runSorting();
   } catch (err) {
-    badge.innerHTML = `<span>Dataset gagal dimuat</span>`;
-    setStatus(`Error: ${err.message}. Pastikan dibuka lewat Live Server.`, true);
+    badge.textContent = "Dataset Gagal Dimuat";
+    setStatus(`Gagal memuat Data/worldcities.csv (${err.message}). Jalankan via Live Server.`, true);
   }
 }
 
-function parseWorldCitiesCsv(csvText) {
+function parseCsv(csvText) {
   const lines = csvText.split(/\r?\n/);
   if (lines.length < 2) return [];
 
-  const headers = splitCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const headers = parseCsvRow(lines[0]).map((h) => h.trim().toLowerCase());
   const idxCity = headers.indexOf("city");
   const idxCountry = headers.indexOf("country");
   const idxLat = headers.indexOf("lat");
   const idxLng = headers.indexOf("lng");
   const idxPop = headers.indexOf("population");
 
-  const result = [];
+  const cities = [];
   for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
+    const row = lines[i].trim();
+    if (!row) continue;
 
-    const cols = splitCsvLine(line);
-    const popRaw = cols[idxPop] ? cols[idxPop].trim() : "";
-    const population = Number(popRaw);
+    const cols = parseCsvRow(row);
+    const popNum = Number((cols[idxPop] || "").trim());
+    if (!cols[idxPop] || Number.isNaN(popNum) || popNum <= 0) continue;
 
-    if (!popRaw || Number.isNaN(population) || population <= 0) continue;
-
-    result.push({
+    cities.push({
       name: (cols[idxCity] || "-").trim(),
       country: (cols[idxCountry] || "-").trim(),
       lat: (cols[idxLat] || "-").trim(),
       lng: (cols[idxLng] || "-").trim(),
-      population: Math.round(population),
+      population: Math.round(popNum),
     });
   }
-  return result;
+  return cities;
 }
 
-function splitCsvLine(line) {
-  const cols = [];
+function parseCsvRow(line) {
+  const result = [];
   let current = "";
   let inQuotes = false;
 
@@ -106,61 +104,104 @@ function splitCsvLine(line) {
         inQuotes = !inQuotes;
       }
     } else if (ch === "," && !inQuotes) {
-      cols.push(current);
+      result.push(current);
       current = "";
     } else {
       current += ch;
     }
   }
-  cols.push(current);
-  return cols;
+  result.push(current);
+  return result;
 }
 
 function sampleCities(n) {
   const sampled = [];
   const total = allCities.length;
   for (let i = 0; i < n; i++) {
-    const randIndex = Math.floor(Math.random() * total);
-    sampled.push({ ...allCities[randIndex] });
+    const idx = Math.floor(Math.random() * total);
+    sampled.push({ ...allCities[idx] });
   }
   return sampled;
 }
 
-function runProcess() {
+function buildScenarioData(n, scenario) {
+  const baseSample = sampleCities(n);
+
+  // Urutkan acuan descending menggunakan strategi merge sort
+  const descendingSorted = strategies.merge.sort(baseSample).sortedCities;
+
+  if (scenario === "best") {
+    // Hampir terurut (descending): tukar beberapa pasangan kecil di akhir
+    const nearlySorted = descendingSorted.slice();
+    const swaps = Math.max(1, Math.floor(nearlySorted.length * 0.05));
+    for (let i = nearlySorted.length - 1; i > 0 && swaps > 0; i -= 2) {
+      const temp = nearlySorted[i];
+      nearlySorted[i] = nearlySorted[i - 1];
+      nearlySorted[i - 1] = temp;
+    }
+    return nearlySorted;
+  }
+
+  if (scenario === "worst") {
+    // Terurut terbalik (ascending dari populasi terkecil ke terbesar)
+    const reversed = [];
+    for (let i = descendingSorted.length - 1; i >= 0; i--) {
+      reversed.push(descendingSorted[i]);
+    }
+    return reversed;
+  }
+
+  // Average case: acak dari sampel asli
+  return baseSample;
+}
+
+function runSorting() {
   if (allCities.length === 0) return;
 
   const algoKey = document.getElementById("algoSelect").value;
+  const scenario = document.getElementById("scenarioSelect").value;
   const n = Math.max(1, Math.min(50000, parseInt(document.getElementById("sizeInput").value, 10) || 100));
 
   const strategy = strategies[algoKey] || strategies.insertion;
   sorter.setStrategy(strategy);
 
-  const sample = sampleCities(n);
-  const outputCities = sorter.executeSort(sample);
+  const inputData = buildScenarioData(n, scenario);
+  const result = sorter.executeSort(inputData);
 
-  renderTable(outputCities, n);
-  setStatus(`Menampilkan sampel ${n} data menggunakan strategi ${strategy.getName()} (logika sorting belum diisi).`);
+  renderStats(strategy.getName(), n, scenario, result);
+  renderTable(result.sortedCities, n);
+  setStatus(`Selesai mengurutkan ${n} data kota dengan ${strategy.getName()}.`);
 }
 
-function renderTable(cities, n) {
-  const limit = Math.min(cities.length, 50);
-  const summaryEl = document.getElementById("tableSummary");
-  summaryEl.textContent = `Menampilkan ${limit} dari ${n} data`;
+function formatScenarioLabel(scenario) {
+  if (scenario === "best") return "Hampir Terurut (Best Case)";
+  if (scenario === "worst") return "Terurut Terbalik (Worst Case)";
+  return "Acak (Average Case)";
+}
+
+function renderStats(algoName, n, scenario, result) {
+  document.getElementById("statAlgo").textContent = algoName;
+  document.getElementById("statN").textContent = `n = ${n}`;
+  document.getElementById("statScenario").textContent = formatScenarioLabel(scenario);
+  document.getElementById("statTime").textContent = `${result.executionTimeMs.toFixed(4)} ms`;
+  document.getElementById("statTimeUs").textContent = `${(result.executionTimeMs * 1000).toFixed(1)} µs (sorting saja)`;
+  document.getElementById("statComparisons").textContent = result.comparisons.toLocaleString("en-US");
+}
+
+function renderTable(sortedCities, n) {
+  const limit = Math.min(sortedCities.length, 50);
+  document.getElementById("tableSummary").textContent = `Menampilkan ${limit} dari ${n} data`;
 
   const tbody = document.getElementById("resultBody");
   if (limit === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Data kosong.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Tidak ada data.</td></tr>`;
     return;
   }
 
   const rows = [];
   for (let i = 0; i < limit; i++) {
-    const city = cities[i];
-    let rankClass = "rank-std";
-    if (i === 0) rankClass = "rank-1";
-    else if (i === 1) rankClass = "rank-2";
-    else if (i === 2) rankClass = "rank-3";
-
+    const city = sortedCities[i];
+    const rankClass = i < 3 ? "rank-top" : "rank-std";
     rows.push(`
       <tr>
         <td class="num"><span class="rank ${rankClass}">${i + 1}</span></td>
@@ -175,14 +216,14 @@ function renderTable(cities, n) {
   tbody.innerHTML = rows.join("");
 }
 
-function setStatus(message, isError = false) {
+function setStatus(msg, isError = false) {
   const el = document.getElementById("statusMsg");
-  el.textContent = message;
+  el.textContent = msg;
   el.classList.toggle("error", isError);
 }
 
-function escapeHtml(str) {
-  return String(str)
+function escapeHtml(value) {
+  return String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
