@@ -1,8 +1,13 @@
-function renderResult(result, n, _scenario) {
+function renderResult(result, n) {
   const limit = Math.min(result.sortedCities.length, 50);
-  document.getElementById("tableSummary").textContent = `Menampilkan ${limit} dari ${result.sortedCities.length} data (n = ${n})`;
+  const summaryEl = document.getElementById("tableSummary");
+  if (summaryEl) {
+    summaryEl.textContent = `Menampilkan ${limit} dari ${result.sortedCities.length} data (n = ${n})`;
+  }
 
   const tbody = document.getElementById("resultBody");
+  if (!tbody) return;
+
   if (limit === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Data kosong.</td></tr>`;
     return;
