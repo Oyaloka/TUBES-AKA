@@ -127,11 +127,9 @@ function sampleCities(n) {
 function buildScenarioData(n, scenario) {
   const baseSample = sampleCities(n);
 
-  // Urutkan acuan descending menggunakan strategi merge sort
   const descendingSorted = strategies.merge.sort(baseSample).sortedCities;
 
   if (scenario === "best") {
-    // Hampir terurut (descending): tukar beberapa pasangan kecil di akhir
     const nearlySorted = descendingSorted.slice();
     const swaps = Math.max(1, Math.floor(nearlySorted.length * 0.05));
     for (let i = nearlySorted.length - 1; i > 0 && swaps > 0; i -= 2) {
@@ -143,7 +141,6 @@ function buildScenarioData(n, scenario) {
   }
 
   if (scenario === "worst") {
-    // Terurut terbalik (ascending dari populasi terkecil ke terbesar)
     const reversed = [];
     for (let i = descendingSorted.length - 1; i >= 0; i--) {
       reversed.push(descendingSorted[i]);
@@ -151,7 +148,6 @@ function buildScenarioData(n, scenario) {
     return reversed;
   }
 
-  // Average case: acak dari sampel asli
   return baseSample;
 }
 
