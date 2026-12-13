@@ -4,11 +4,378 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prioritas Kota — Insertion Sort vs Merge Sort</title>
-  <link rel="stylesheet" href="styles.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #eef6fb;
+      color: #162436;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .hero-scene {
+      position: relative;
+      background: linear-gradient(180deg, #1b88d8 0%, #3ca6ec 58%, #8fd3f8 100%);
+      color: #ffffff;
+      overflow: hidden;
+      padding-bottom: 175px;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 20px;
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: #ffffff;
+      color: #1565c0;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 6px 9px;
+      border-radius: 8px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .topnav {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .topnav a {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .topnav a:hover {
+      text-decoration: underline;
+    }
+
+    .algo-chip {
+      background: rgba(15, 45, 78, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero-center {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding-top: 26px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      background: rgba(15, 45, 78, 0.45);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .hero-center h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.15;
+      text-shadow: 0 3px 14px rgba(10, 46, 82, 0.25);
+      margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+      max-width: 620px;
+      margin: 0 auto 24px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.96);
+    }
+
+    .control-pill-bar {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #162436;
+      border-radius: 999px;
+      padding: 8px 10px 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 14px 30px rgba(13, 52, 92, 0.22);
+    }
+
+    .pill-field {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      min-width: 135px;
+      flex: 1;
+    }
+
+    .pill-field label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+
+    .pill-field select {
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 4px 0 0;
+      cursor: pointer;
+    }
+
+    .pill-field select:focus {
+      outline: none;
+    }
+
+    .pill-divider {
+      width: 1px;
+      height: 28px;
+      background: #e2e8f0;
+    }
+
+    .pill-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-orange {
+      background-color: #e65a38;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(230, 90, 56, 0.35);
+    }
+
+    .btn-orange:hover {
+      background-color: #cf4827;
+    }
+
+    .btn-soft-white {
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+
+    .btn-soft-white:hover {
+      background-color: #e2e8f0;
+    }
+
+    .scenery-svg {
+      display: block;
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 175px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .page-body {
+      position: relative;
+      z-index: 2;
+      margin-top: -36px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 22px rgba(15, 45, 78, 0.07);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      margin-bottom: 0;
+      border-top: 4px solid #1b88d8;
+    }
+
+    .stat-card.sky-top { border-top-color: #1b88d8; }
+    .stat-card.green-top { border-top-color: #2e8b37; }
+    .stat-card.orange-top { border-top-color: #e65a38; }
+    .stat-card.gold-top { border-top-color: #eab308; }
+
+    .label {
+      font-size: 12px;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .value {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .table-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .badge {
+      background: #fff1ec;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f0f7ff;
+      color: #1e3a5f;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafdff;
+    }
+
+    tbody tr:hover {
+      background: #fff7ed;
+    }
+
+    .right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-cell {
+      text-align: center;
+      padding: 20px;
+      color: #b91c1c;
+    }
+
+    @media (max-width: 860px) {
+      .control-pill-bar {
+        flex-direction: column;
+        align-items: stretch;
+        border-radius: 20px;
+        padding: 14px;
+      }
+
+      .pill-divider {
+        display: none;
+      }
+
+      .pill-actions {
+        justify-content: stretch;
+      }
+
+      .pill-actions button {
+        flex: 1;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="hero-scene">
-    <!-- Topbar ala referensi -->
     <div class="container topbar">
       <div class="brand">
         <span class="brand-badge">CITYSORT</span>
@@ -27,7 +394,6 @@
       <div id="activeAlgoLabel" class="algo-chip">Insertion Sort</div>
     </div>
 
-    <!-- Bagian Tengah Hero -->
     <div id="kontrol" class="container hero-center">
       <div class="hero-kicker">ANALISIS KOMPLEKSITAS POPULASI KOTA</div>
       <h1>Sorting Cities by Population.</h1>
@@ -35,7 +401,6 @@
         Bandingkan waktu eksekusi &amp; jumlah perbandingan secara konsisten dari populasi terbesar ke terkecil.
       </p>
 
-      <!-- Bar Kontrol Putih Membulat + Tombol Oranye ala Referensi -->
       <div class="control-pill-bar">
         <div class="pill-field">
           <label for="algoSelect">Algoritma</label>
@@ -76,9 +441,7 @@
       </div>
     </div>
 
-    <!-- Ilustrasi Lanskap Bawah (SVG) -->
     <svg class="scenery-svg" viewBox="0 0 1440 340" preserveAspectRatio="none" aria-hidden="true">
-      <!-- Awan -->
       <g fill="#ffffff" opacity="0.92">
         <ellipse cx="140" cy="78" rx="46" ry="15" />
         <ellipse cx="165" cy="70" rx="28" ry="14" />
@@ -86,23 +449,18 @@
         <ellipse cx="1210" cy="60" rx="30" ry="14" />
       </g>
 
-      <!-- Pegunungan & Danau Jauh -->
       <path d="M0 195 Q220 135 450 190 T960 185 T1440 175 L1440 340 L0 340 Z" fill="#4f9da6" />
       <path d="M320 205 Q560 155 820 202 T1440 192 L1440 340 L320 340 Z" fill="#3b828c" />
       <ellipse cx="1140" cy="206" rx="135" ry="22" fill="#38bdf8" />
 
-      <!-- Ladang Hijau & Kuning -->
       <polygon points="0,210 1440,205 1440,340 0,340" fill="#58b346" />
       <polygon points="780,220 1440,210 1440,340 940,340" fill="#eab308" />
-      <!-- Garis ladang kuning -->
       <line x1="860" y1="235" x2="1440" y2="225" stroke="#ca8a04" stroke-width="2" />
       <line x1="890" y1="255" x2="1440" y2="245" stroke="#ca8a04" stroke-width="2" />
       <line x1="920" y1="278" x2="1440" y2="268" stroke="#ca8a04" stroke-width="2" />
 
-      <!-- Jalan setapak -->
       <polygon points="510,340 660,215 715,215 650,340" fill="#e5b89b" />
 
-      <!-- Lumbung Merah -->
       <g transform="translate(115, 155)">
         <rect x="10" y="38" width="145" height="92" fill="#b93838" rx="4" />
         <polygon points="0,42 82,4 165,42" fill="#7c2d4b" />
@@ -113,7 +471,6 @@
         <rect x="115" y="56" width="22" height="22" fill="#fef3c7" rx="2" />
       </g>
 
-      <!-- Traktor Kuning -->
       <g transform="translate(340, 232)">
         <rect x="20" y="18" width="54" height="30" rx="6" fill="#eab308" />
         <rect x="52" y="2" width="26" height="22" rx="4" fill="#fef08a" />
@@ -124,7 +481,6 @@
         <circle cx="72" cy="58" r="5" fill="#cbd5e1" />
       </g>
 
-      <!-- Pohon & Semak -->
       <g fill="#2e8b37">
         <circle cx="560" cy="202" r="22" />
         <circle cx="582" cy="208" r="17" />
@@ -133,14 +489,12 @@
         <circle cx="865" cy="212" r="18" />
       </g>
 
-      <!-- Tanaman foreground bawah -->
       <path d="M0 340 L0 285 Q45 270 80 305 Q125 268 175 305 Q230 272 285 310 L285 340 Z" fill="#236b2b" />
       <path d="M1120 340 L1120 302 Q1175 268 1230 305 Q1290 264 1355 300 Q1400 275 1440 295 L1440 340 Z" fill="#236b2b" />
     </svg>
   </header>
 
   <main class="container page-body">
-    <!-- Kartu Metrik -->
     <section id="metrik" class="summary-grid">
       <div class="card stat-card sky-top">
         <div class="label">Algoritma Aktif</div>
@@ -160,7 +514,6 @@
       </div>
     </section>
 
-    <!-- Tabel Hasil -->
     <section id="hasil" class="card table-card">
       <div class="table-header">
         <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
@@ -188,7 +541,6 @@
   <script src="strategies.js"></script>
   <script src="app.js"></script>
   <script>
-    // Sinkronkan semua elemen ber-id="activeAlgoLabel" (di topbar maupun kartu metrik)
     const algoSelectSync = document.getElementById("algoSelect");
     if (algoSelectSync) {
       const syncLabels = () => {
