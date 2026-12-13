@@ -3,112 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>World Cities Population Sorter</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>CityPriority — Analisis Algoritma Pengurutan Kota</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
-      <div>
-        <p class="tag">Strategy Pattern &bull; Population Priority</p>
-        <h1>World Cities Population Sorter</h1>
-        <p class="subtitle">Perbandingan Insertion Sort (Iteratif) &amp; Merge Sort (Rekursif)</p>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <span class="brand-dot"></span>
+        </div>
+        <div>
+          <h1>CityPriority</h1>
+          <p>Simulasi & Perbandingan Algoritma Sorting Populasi Kota</p>
+        </div>
       </div>
-      <div class="badge" id="datasetInfo">Memuat dataset...</div>
-    </header>
+      <span id="activeAlgoBadge" class="algo-pill">Insertion Sort (Iteratif)</span>
+    </div>
+  </header>
 
-    <section class="panel">
-      <form id="sortForm" class="controls">
-        <div class="input-group">
-          <label for="algoSelect">Algoritma Sorting</label>
-          <select id="algoSelect" name="algo">
-            <option value="insertion">Insertion Sort (Iteratif)</option>
-            <option value="merge">Merge Sort (Rekursif)</option>
+  <main class="container main-content">
+    <!-- Panel Kontrol -->
+    <section class="card control-card">
+      <div class="control-grid">
+        <div class="field">
+          <label for="algorithmSelect">Algoritma Sorting</label>
+          <select id="algorithmSelect">
+            <option value="insertion">Insertion Sort (Iteratif — O(n²))</option>
+            <option value="merge">Merge Sort (Rekursif — O(n log n))</option>
           </select>
         </div>
 
-        <div class="input-group">
-          <label for="sizeInput">Ukuran Data (n)</label>
-          <input id="sizeInput" name="n" type="number" min="1" max="50000" value="100" required />
-        </div>
-
-        <div class="input-group">
-          <label for="scenarioSelect">Skenario Data</label>
-          <select id="scenarioSelect" name="scenario">
-            <option value="best">Hampir Terurut (Best Case)</option>
-            <option value="average" selected>Acak (Average Case)</option>
-            <option value="worst">Terurut Terbalik (Worst Case)</option>
+        <div class="field">
+          <label for="sampleSizeSelect">Jumlah Data (n)</label>
+          <select id="sampleSizeSelect">
+            <option value="50">50 Kota</option>
+            <option value="100">100 Kota</option>
+            <option value="250" selected>250 Kota</option>
+            <option value="500">500 Kota</option>
+            <option value="1000">1.000 Kota</option>
           </select>
         </div>
 
-        <div class="input-group btn-col">
-          <button type="submit" class="btn-primary">Jalankan Sorting</button>
+        <div class="field">
+          <label for="scenarioSelect">Skenario Input</label>
+          <select id="scenarioSelect">
+            <option value="average" selected>Average Case (Acak)</option>
+            <option value="best">Best Case (Sudah Terurut)</option>
+            <option value="worst">Worst Case (Terbalik)</option>
+          </select>
         </div>
-      </form>
 
-      <div class="preset-row">
-        <span>Preset cepat n:</span>
-        <button type="button" class="preset-btn active" data-n="100">100</button>
-        <button type="button" class="preset-btn" data-n="250">250</button>
-        <button type="button" class="preset-btn" data-n="500">500</button>
-        <button type="button" class="preset-btn" data-n="700">700</button>
-        <button type="button" class="preset-btn" data-n="850">850</button>
-        <button type="button" class="preset-btn" data-n="1000">1000</button>
+        <div class="action-buttons">
+          <button id="runSortBtn" class="btn btn-primary" type="button">
+            Jalankan Sorting
+          </button>
+          <button id="reshuffleBtn" class="btn btn-secondary" type="button" title="Ambil sampel acak baru">
+            Acak Data
+          </button>
+        </div>
       </div>
-
-      <p id="statusMsg" class="status" role="status"></p>
     </section>
 
-    <section class="metrics">
-      <article class="metric-card accent-indigo">
-        <span class="metric-label">Algoritma &amp; Skenario</span>
-        <strong class="metric-value" id="statAlgo">Insertion Sort (Iteratif)</strong>
-        <div class="chips">
-          <span class="chip" id="statN">n = 100</span>
-          <span class="chip warm" id="statScenario">Acak (Average Case)</span>
-        </div>
-      </article>
+    <!-- Kartu Statistik Performa -->
+    <section class="metrics-grid">
+      <div class="card metric-card">
+        <span class="metric-label">Waktu Eksekusi</span>
+        <strong id="execTimeText" class="metric-value green">0.0000 ms</strong>
+        <span class="metric-hint">Durasi murni proses pengurutan</span>
+      </div>
 
-      <article class="metric-card accent-emerald">
-        <span class="metric-label">Waktu Eksekusi (Sorting)</span>
-        <strong class="metric-value" id="statTime">0.0000 ms</strong>
-        <span class="metric-sub" id="statTimeUs">0.0 µs (sorting saja)</span>
-      </article>
-
-      <article class="metric-card accent-amber">
+      <div class="card metric-card">
         <span class="metric-label">Jumlah Perbandingan</span>
-        <strong class="metric-value" id="statComparisons">0</strong>
-        <span class="metric-sub">Total perbandingan populasi</span>
-      </article>
-    </section>
-
-    <section class="panel">
-      <div class="table-top">
-        <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
-        <span class="pill" id="tableSummary">Menampilkan 0 dari 0 data</span>
+        <strong id="comparisonsText" class="metric-value">0</strong>
+        <span class="metric-hint">Operasi komparasi populasi</span>
       </div>
 
-      <div class="table-scroll">
+      <div class="card metric-card">
+        <span class="metric-label">Ukuran Dataset</span>
+        <strong id="dataCountText" class="metric-value">0 kota</strong>
+        <span class="metric-hint">Dataset terkunci hingga diacak ulang</span>
+      </div>
+    </section>
+
+    <!-- Tabel Hasil -->
+    <section class="card table-card">
+      <div class="table-header">
+        <div>
+          <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
+          <p class="table-desc">Diurutkan menurun berdasarkan jumlah penduduk</p>
+        </div>
+        <span id="tableSubtitle" class="count-pill">Menampilkan 0 data</span>
+      </div>
+
+      <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th class="num">#</th>
-              <th>Kota</th>
-              <th>Negara</th>
-              <th class="num">Population</th>
-              <th class="num">Lat</th>
-              <th class="num">Lng</th>
+              <th style="width: 64px;">#</th>
+              <th>KOTA</th>
+              <th>NEGARA</th>
+              <th class="text-right">POPULATION</th>
+              <th class="text-right">LAT</th>
+              <th class="text-right">LNG</th>
             </tr>
           </thead>
-          <tbody id="resultBody">
-            <tr>
-              <td colspan="6" class="empty-row">Belum ada data yang diurutkan.</td>
-            </tr>
-          </tbody>
+          <tbody id="cityTableBody"></tbody>
         </table>
       </div>
     </section>
-  </div>
+  </main>
 
   <script src="strategies.js"></script>
   <script src="app.js"></script>
