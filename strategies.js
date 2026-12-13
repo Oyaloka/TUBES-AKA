@@ -1,109 +1,91 @@
-class CitySortStrategy {
+class InsertionSortStrategy {
   getName() {
-    throw new Error("Method getName() harus diimplementasikan.");
-  }
-
-  sort(_cities) {
-    throw new Error("Method sort() harus diimplementasikan.");
-  }
-}
-
-class InsertionSortStrategy extends CitySortStrategy {
-  getName() {
-    return "Insertion Sort (Iteratif)";
+    return "Insertion Sort";
   }
 
   sort(cities) {
-    const arr = cities.slice();
+    const data = cities.slice();
     let comparisons = 0;
     const startTime = performance.now();
 
-    for (let i = 1; i < arr.length; i++) {
-      const current = arr[i];
+    for (let i = 1; i < data.length; i++) {
+      const key = data[i];
       let j = i - 1;
 
       while (j >= 0) {
         comparisons++;
-        if (arr[j].population < current.population) {
-          arr[j + 1] = arr[j];
+        if (data[j].population < key.population) {
+          data[j + 1] = data[j];
           j--;
         } else {
           break;
         }
       }
-      arr[j + 1] = current;
+
+      data[j + 1] = key;
     }
 
     const endTime = performance.now();
+
     return {
-      sortedCities: arr,
+      sortedCities: data,
       executionTimeMs: endTime - startTime,
-      comparisons,
+      comparisons: comparisons,
     };
   }
 }
 
-class MergeSortStrategy extends CitySortStrategy {
+class MergeSortStrategy {
   getName() {
-    return "Merge Sort (Rekursif)";
+    return "Merge Sort";
   }
 
   sort(cities) {
-    const arr = cities.slice();
     let comparisons = 0;
     const startTime = performance.now();
 
-    const sorted = this.#mergeSortRecursive(arr, () => {
-      comparisons++;
-    });
+    function merge(left, right) {
+      const result = [];
+      let i = 0;
+      let j = 0;
 
-    const endTime = performance.now();
-    return {
-      sortedCities: sorted,
-      executionTimeMs: endTime - startTime,
-      comparisons,
-    };
-  }
-
-  #mergeSortRecursive(items, onCompare) {
-    if (items.length <= 1) {
-      return items;
-    }
-
-    const mid = Math.floor(items.length / 2);
-    const left = this.#mergeSortRecursive(items.slice(0, mid), onCompare);
-    const right = this.#mergeSortRecursive(items.slice(mid), onCompare);
-
-    return this.#merge(left, right, onCompare);
-  }
-
-  #merge(left, right, onCompare) {
-    const merged = [];
-    let i = 0;
-    let j = 0;
-
-    while (i < left.length && j < right.length) {
-      onCompare();
-      if (left[i].population >= right[j].population) {
-        merged.push(left[i]);
-        i++;
-      } else {
-        merged.push(right[j]);
-        j++;
+      while (i < left.length && j < right.length) {
+        comparisons++;
+        if (left[i].population >= right[j].population) {
+          result.push(left[i]);
+          i += 1;
+        } else {
+          result.push(right[j]);
+          j += 1;
+        }
       }
+
+      result.push(...left.slice(i));
+      result.push(...right.slice(j));
+
+      return result;
     }
 
-    while (i < left.length) {
-      merged.push(left[i]);
-      i++;
+    function mergeSort(arr) {
+      if (arr.length <= 1) {
+        return arr;
+      }
+
+      const mid = Math.floor(arr.length / 2);
+      const left = mergeSort(arr.slice(0, mid));
+      const right = mergeSort(arr.slice(mid));
+
+      return merge(left, right);
     }
 
-    while (j < right.length) {
-      merged.push(right[j]);
-      j++;
-    }
+    const sortedCities = mergeSort(cities.slice());
+    const endTime = performance.now();
 
-    return merged;
+    return {
+      sortedCities: sortedCities,
+      executionTimeMs: endTime - startTime,
+      comparisons: comparisons,
+    };
   }
 }
 
