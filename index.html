@@ -3,115 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CityPriority — Analisis Algoritma Pengurutan Kota</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Prioritas Kota — Insertion Sort vs Merge Sort</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <div class="brand-logo">
-          <span class="brand-dot"></span>
-        </div>
-        <div>
-          <h1>CityPriority</h1>
-          <p>Simulasi & Perbandingan Algoritma Sorting Populasi Kota</p>
-        </div>
+  <header class="header">
+    <div class="container header-row">
+      <div>
+        <h1>Prioritas Kota</h1>
+        <p>Perbandingan Insertion Sort &amp; Merge Sort berdasarkan populasi kota</p>
       </div>
-      <span id="activeAlgoBadge" class="algo-pill">Insertion Sort (Iteratif)</span>
+      <div id="activeAlgoLabel" class="algo-tag">Insertion Sort</div>
     </div>
   </header>
 
-  <main class="container main-content">
-    <!-- Panel Kontrol -->
-    <section class="card control-card">
-      <div class="control-grid">
-        <div class="field">
-          <label for="algorithmSelect">Algoritma Sorting</label>
-          <select id="algorithmSelect">
-            <option value="insertion">Insertion Sort (Iteratif — O(n²))</option>
-            <option value="merge">Merge Sort (Rekursif — O(n log n))</option>
-          </select>
-        </div>
+  <main class="container stack">
+    <section class="panel controls">
+      <div class="control-item">
+        <label for="algoSelect">Algoritma</label>
+        <select id="algoSelect">
+          <option value="insertion">Insertion Sort</option>
+          <option value="merge">Merge Sort</option>
+        </select>
+      </div>
 
-        <div class="field">
-          <label for="sampleSizeSelect">Jumlah Data (n)</label>
-          <select id="sampleSizeSelect">
-            <option value="50">50 Kota</option>
-            <option value="100">100 Kota</option>
-            <option value="250" selected>250 Kota</option>
-            <option value="500">500 Kota</option>
-            <option value="1000">1.000 Kota</option>
-          </select>
-        </div>
+      <div class="control-item">
+        <label for="sizeSelect">Jumlah Data (n)</label>
+        <select id="sizeSelect">
+          <option value="50">50 data</option>
+          <option value="100">100 data</option>
+          <option value="250" selected>250 data</option>
+          <option value="500">500 data</option>
+          <option value="1000">1000 data</option>
+        </select>
+      </div>
 
-        <div class="field">
-          <label for="scenarioSelect">Skenario Input</label>
-          <select id="scenarioSelect">
-            <option value="average" selected>Average Case (Acak)</option>
-            <option value="best">Best Case (Sudah Terurut)</option>
-            <option value="worst">Worst Case (Terbalik)</option>
-          </select>
-        </div>
+      <div class="control-item">
+        <label for="scenarioSelect">Skenario</label>
+        <select id="scenarioSelect">
+          <option value="average" selected>Average Case (Acak)</option>
+          <option value="best">Best Case (Terurut Turun)</option>
+          <option value="worst">Worst Case (Terurut Naik)</option>
+        </select>
+      </div>
 
-        <div class="action-buttons">
-          <button id="runSortBtn" class="btn btn-primary" type="button">
-            Jalankan Sorting
-          </button>
-          <button id="reshuffleBtn" class="btn btn-secondary" type="button" title="Ambil sampel acak baru">
-            Acak Data
-          </button>
-        </div>
+      <div class="btn-group">
+        <button id="runBtn" type="button" class="btn-main">Urutkan</button>
+        <button id="shuffleBtn" type="button" class="btn-alt">Acak Ulang</button>
       </div>
     </section>
 
-    <!-- Kartu Statistik Performa -->
-    <section class="metrics-grid">
-      <div class="card metric-card">
-        <span class="metric-label">Waktu Eksekusi</span>
-        <strong id="execTimeText" class="metric-value green">0.0000 ms</strong>
-        <span class="metric-hint">Durasi murni proses pengurutan</span>
+    <section class="stats-grid">
+      <div class="panel stat-box">
+        <span class="stat-title">Waktu Eksekusi</span>
+        <strong id="timeResult" class="stat-val accent-green">0.0000 ms</strong>
       </div>
-
-      <div class="card metric-card">
-        <span class="metric-label">Jumlah Perbandingan</span>
-        <strong id="comparisonsText" class="metric-value">0</strong>
-        <span class="metric-hint">Operasi komparasi populasi</span>
+      <div class="panel stat-box">
+        <span class="stat-title">Jumlah Perbandingan</span>
+        <strong id="compResult" class="stat-val accent-blue">0</strong>
       </div>
-
-      <div class="card metric-card">
-        <span class="metric-label">Ukuran Dataset</span>
-        <strong id="dataCountText" class="metric-value">0 kota</strong>
-        <span class="metric-hint">Dataset terkunci hingga diacak ulang</span>
+      <div class="panel stat-box">
+        <span class="stat-title">Data Diproses</span>
+        <strong id="countResult" class="stat-val accent-amber">0 kota</strong>
       </div>
     </section>
 
-    <!-- Tabel Hasil -->
-    <section class="card table-card">
-      <div class="table-header">
-        <div>
-          <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
-          <p class="table-desc">Diurutkan menurun berdasarkan jumlah penduduk</p>
-        </div>
-        <span id="tableSubtitle" class="count-pill">Menampilkan 0 data</span>
+    <section class="panel">
+      <div class="table-top">
+        <h2>Hasil Prioritas Kota (Terbesar ke Terkecil)</h2>
+        <span id="tableInfo" class="table-meta">Menampilkan 0 data</span>
       </div>
 
-      <div class="table-wrapper">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th style="width: 64px;">#</th>
+              <th>#</th>
               <th>KOTA</th>
               <th>NEGARA</th>
-              <th class="text-right">POPULATION</th>
-              <th class="text-right">LAT</th>
-              <th class="text-right">LNG</th>
+              <th class="right-col">POPULATION</th>
+              <th class="right-col">LAT</th>
+              <th class="right-col">LNG</th>
             </tr>
           </thead>
-          <tbody id="cityTableBody"></tbody>
+          <tbody id="tableBody"></tbody>
         </table>
       </div>
     </section>
