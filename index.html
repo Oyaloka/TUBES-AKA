@@ -7,19 +7,37 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="hero">
-      <div class="hero-text">
-        <span class="eyebrow">Analisis Kompleksitas Algoritma</span>
-        <h1>Prioritas Kota: Insertion Sort vs Merge Sort</h1>
-        <p>Mengurutkan populasi kota dari terbesar ke terkecil sambil membandingkan waktu &amp; jumlah perbandingan</p>
+  <header class="hero-scene">
+    <!-- Topbar ala referensi -->
+    <div class="container topbar">
+      <div class="brand">
+        <span class="brand-badge">CITYSORT</span>
+        <div>
+          <div class="brand-title">Prioritas Kota</div>
+          <div class="brand-sub">Insertion Sort &amp; Merge Sort</div>
+        </div>
       </div>
-      <div id="activeAlgoLabel" class="algo-badge">Insertion Sort</div>
-    </header>
 
-    <section class="card control-panel">
-      <div class="form-row">
-        <div class="form-group">
+      <nav class="topnav">
+        <a href="#kontrol">Kontrol</a>
+        <a href="#metrik">Metrik</a>
+        <a href="#hasil">Hasil Tabel</a>
+      </nav>
+
+      <div id="activeAlgoLabel" class="algo-chip">Insertion Sort</div>
+    </div>
+
+    <!-- Bagian Tengah Hero -->
+    <div id="kontrol" class="container hero-center">
+      <div class="hero-kicker">ANALISIS KOMPLEKSITAS POPULASI KOTA</div>
+      <h1>Sorting Cities by Population.</h1>
+      <p class="hero-subtitle">
+        Bandingkan waktu eksekusi &amp; jumlah perbandingan secara konsisten dari populasi terbesar ke terkecil.
+      </p>
+
+      <!-- Bar Kontrol Putih Membulat + Tombol Oranye ala Referensi -->
+      <div class="control-pill-bar">
+        <div class="pill-field">
           <label for="algoSelect">Algoritma</label>
           <select id="algoSelect">
             <option value="insertion">Insertion Sort</option>
@@ -27,53 +45,123 @@
           </select>
         </div>
 
-        <div class="form-group">
+        <span class="pill-divider"></span>
+
+        <div class="pill-field">
           <label for="sizeSelect">Jumlah Data (n)</label>
           <select id="sizeSelect">
-            <option value="50">50</option>
-            <option value="100">100</option>
-            <option value="250" selected>250</option>
-            <option value="500">500</option>
-            <option value="1000">1000</option>
+            <option value="50">50 Kota</option>
+            <option value="100">100 Kota</option>
+            <option value="250" selected>250 Kota</option>
+            <option value="500">500 Kota</option>
+            <option value="1000">1000 Kota</option>
           </select>
         </div>
 
-        <div class="form-group">
+        <span class="pill-divider"></span>
+
+        <div class="pill-field">
           <label for="scenarioSelect">Skenario</label>
           <select id="scenarioSelect">
-            <option value="average" selected>Average Case (Acak)</option>
-            <option value="best">Best Case (Terurut)</option>
-            <option value="worst">Worst Case (Terbalik)</option>
+            <option value="average" selected>Average (Acak)</option>
+            <option value="best">Best (Terurut)</option>
+            <option value="worst">Worst (Terbalik)</option>
           </select>
         </div>
 
-        <div class="btn-group">
-          <button id="runBtn" type="button" class="btn-primary">Jalankan Sorting</button>
-          <button id="shuffleBtn" type="button" class="btn-ghost">Acak Data</button>
+        <div class="pill-actions">
+          <button id="runBtn" type="button" class="btn-orange">Jalankan Sorting &rarr;</button>
+          <button id="shuffleBtn" type="button" class="btn-soft-white">Acak Data</button>
         </div>
       </div>
-    </section>
+    </div>
 
-    <section class="summary-grid">
-      <div class="card stat-card accent-indigo">
+    <!-- Ilustrasi Lanskap Bawah (SVG) -->
+    <svg class="scenery-svg" viewBox="0 0 1440 340" preserveAspectRatio="none" aria-hidden="true">
+      <!-- Awan -->
+      <g fill="#ffffff" opacity="0.92">
+        <ellipse cx="140" cy="78" rx="46" ry="15" />
+        <ellipse cx="165" cy="70" rx="28" ry="14" />
+        <ellipse cx="1180" cy="68" rx="52" ry="16" />
+        <ellipse cx="1210" cy="60" rx="30" ry="14" />
+      </g>
+
+      <!-- Pegunungan & Danau Jauh -->
+      <path d="M0 195 Q220 135 450 190 T960 185 T1440 175 L1440 340 L0 340 Z" fill="#4f9da6" />
+      <path d="M320 205 Q560 155 820 202 T1440 192 L1440 340 L320 340 Z" fill="#3b828c" />
+      <ellipse cx="1140" cy="206" rx="135" ry="22" fill="#38bdf8" />
+
+      <!-- Ladang Hijau & Kuning -->
+      <polygon points="0,210 1440,205 1440,340 0,340" fill="#58b346" />
+      <polygon points="780,220 1440,210 1440,340 940,340" fill="#eab308" />
+      <!-- Garis ladang kuning -->
+      <line x1="860" y1="235" x2="1440" y2="225" stroke="#ca8a04" stroke-width="2" />
+      <line x1="890" y1="255" x2="1440" y2="245" stroke="#ca8a04" stroke-width="2" />
+      <line x1="920" y1="278" x2="1440" y2="268" stroke="#ca8a04" stroke-width="2" />
+
+      <!-- Jalan setapak -->
+      <polygon points="510,340 660,215 715,215 650,340" fill="#e5b89b" />
+
+      <!-- Lumbung Merah -->
+      <g transform="translate(115, 155)">
+        <rect x="10" y="38" width="145" height="92" fill="#b93838" rx="4" />
+        <polygon points="0,42 82,4 165,42" fill="#7c2d4b" />
+        <rect x="62" y="72" width="40" height="58" fill="#6b1d1d" />
+        <line x1="62" y1="72" x2="102" y2="130" stroke="#e2a857" stroke-width="4" />
+        <line x1="102" y1="72" x2="62" y2="130" stroke="#e2a857" stroke-width="4" />
+        <rect x="28" y="56" width="22" height="22" fill="#fef3c7" rx="2" />
+        <rect x="115" y="56" width="22" height="22" fill="#fef3c7" rx="2" />
+      </g>
+
+      <!-- Traktor Kuning -->
+      <g transform="translate(340, 232)">
+        <rect x="20" y="18" width="54" height="30" rx="6" fill="#eab308" />
+        <rect x="52" y="2" width="26" height="22" rx="4" fill="#fef08a" />
+        <rect x="64" y="-12" width="6" height="16" fill="#334155" />
+        <circle cx="24" cy="52" r="20" fill="#1e293b" />
+        <circle cx="24" cy="52" r="9" fill="#eab308" />
+        <circle cx="72" cy="58" r="13" fill="#1e293b" />
+        <circle cx="72" cy="58" r="5" fill="#cbd5e1" />
+      </g>
+
+      <!-- Pohon & Semak -->
+      <g fill="#2e8b37">
+        <circle cx="560" cy="202" r="22" />
+        <circle cx="582" cy="208" r="17" />
+        <circle cx="540" cy="209" r="16" />
+        <circle cx="840" cy="205" r="24" />
+        <circle cx="865" cy="212" r="18" />
+      </g>
+
+      <!-- Tanaman foreground bawah -->
+      <path d="M0 340 L0 285 Q45 270 80 305 Q125 268 175 305 Q230 272 285 310 L285 340 Z" fill="#236b2b" />
+      <path d="M1120 340 L1120 302 Q1175 268 1230 305 Q1290 264 1355 300 Q1400 275 1440 295 L1440 340 Z" fill="#236b2b" />
+    </svg>
+  </header>
+
+  <main class="container page-body">
+    <!-- Kartu Metrik -->
+    <section id="metrik" class="summary-grid">
+      <div class="card stat-card sky-top">
         <div class="label">Algoritma Aktif</div>
         <div id="activeAlgoLabel" class="value">Insertion Sort</div>
       </div>
-      <div class="card stat-card accent-emerald">
+      <div class="card stat-card green-top">
         <div class="label">Waktu Eksekusi</div>
         <div id="timeResult" class="value">0.0000 ms</div>
       </div>
-      <div class="card stat-card accent-cyan">
+      <div class="card stat-card orange-top">
         <div class="label">Jumlah Perbandingan</div>
         <div id="compResult" class="value">0</div>
       </div>
-      <div class="card stat-card accent-amber">
+      <div class="card stat-card gold-top">
         <div class="label">Jumlah Data</div>
         <div id="countResult" class="value">0 kota</div>
       </div>
     </section>
 
-    <section class="card table-card">
+    <!-- Tabel Hasil -->
+    <section id="hasil" class="card table-card">
       <div class="table-header">
         <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
         <span id="tableInfo" class="badge">Menampilkan 0 dari 0 data</span>
@@ -95,9 +183,23 @@
         </table>
       </div>
     </section>
-  </div>
+  </main>
 
   <script src="strategies.js"></script>
   <script src="app.js"></script>
+  <script>
+    // Sinkronkan semua elemen ber-id="activeAlgoLabel" (di topbar maupun kartu metrik)
+    const algoSelectSync = document.getElementById("algoSelect");
+    if (algoSelectSync) {
+      const syncLabels = () => {
+        const text = algoSelectSync.value === "merge" ? "Merge Sort" : "Insertion Sort";
+        document.querySelectorAll("#activeAlgoLabel").forEach((el) => {
+          el.textContent = text;
+        });
+      };
+      algoSelectSync.addEventListener("change", () => setTimeout(syncLabels, 0));
+      document.getElementById("runBtn")?.addEventListener("click", () => setTimeout(syncLabels, 0));
+    }
+  </script>
 </body>
 </html>
