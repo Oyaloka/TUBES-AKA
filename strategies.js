@@ -1,6 +1,6 @@
 class InsertionSortStrategy {
   getName() {
-    return "Insertion Sort";
+    return "Insertion Sort (Iteratif)";
   }
 
   sort(cities) {
@@ -37,7 +37,7 @@ class InsertionSortStrategy {
 
 class MergeSortStrategy {
   getName() {
-    return "Merge Sort";
+    return "Merge Sort (Rekursif)";
   }
 
   sort(cities) {
