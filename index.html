@@ -7,90 +7,95 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="header">
-    <div class="container header-row">
-      <div>
-        <h1>Prioritas Kota</h1>
-        <p>Perbandingan Insertion Sort &amp; Merge Sort berdasarkan populasi kota</p>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-text">
+        <span class="eyebrow">Analisis Kompleksitas Algoritma</span>
+        <h1>Prioritas Kota: Insertion Sort vs Merge Sort</h1>
+        <p>Mengurutkan populasi kota dari terbesar ke terkecil sambil membandingkan waktu &amp; jumlah perbandingan</p>
       </div>
-      <div id="activeAlgoLabel" class="algo-tag">Insertion Sort</div>
-    </div>
-  </header>
+      <div id="activeAlgoLabel" class="algo-badge">Insertion Sort</div>
+    </header>
 
-  <main class="container stack">
-    <section class="panel controls">
-      <div class="control-item">
-        <label for="algoSelect">Algoritma</label>
-        <select id="algoSelect">
-          <option value="insertion">Insertion Sort</option>
-          <option value="merge">Merge Sort</option>
-        </select>
-      </div>
+    <section class="card control-panel">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="algoSelect">Algoritma</label>
+          <select id="algoSelect">
+            <option value="insertion">Insertion Sort</option>
+            <option value="merge">Merge Sort</option>
+          </select>
+        </div>
 
-      <div class="control-item">
-        <label for="sizeSelect">Jumlah Data (n)</label>
-        <select id="sizeSelect">
-          <option value="50">50 data</option>
-          <option value="100">100 data</option>
-          <option value="250" selected>250 data</option>
-          <option value="500">500 data</option>
-          <option value="1000">1000 data</option>
-        </select>
-      </div>
+        <div class="form-group">
+          <label for="sizeSelect">Jumlah Data (n)</label>
+          <select id="sizeSelect">
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="250" selected>250</option>
+            <option value="500">500</option>
+            <option value="1000">1000</option>
+          </select>
+        </div>
 
-      <div class="control-item">
-        <label for="scenarioSelect">Skenario</label>
-        <select id="scenarioSelect">
-          <option value="average" selected>Average Case (Acak)</option>
-          <option value="best">Best Case (Terurut Turun)</option>
-          <option value="worst">Worst Case (Terurut Naik)</option>
-        </select>
-      </div>
+        <div class="form-group">
+          <label for="scenarioSelect">Skenario</label>
+          <select id="scenarioSelect">
+            <option value="average" selected>Average Case (Acak)</option>
+            <option value="best">Best Case (Terurut)</option>
+            <option value="worst">Worst Case (Terbalik)</option>
+          </select>
+        </div>
 
-      <div class="btn-group">
-        <button id="runBtn" type="button" class="btn-main">Urutkan</button>
-        <button id="shuffleBtn" type="button" class="btn-alt">Acak Ulang</button>
+        <div class="btn-group">
+          <button id="runBtn" type="button" class="btn-primary">Jalankan Sorting</button>
+          <button id="shuffleBtn" type="button" class="btn-ghost">Acak Data</button>
+        </div>
       </div>
     </section>
 
-    <section class="stats-grid">
-      <div class="panel stat-box">
-        <span class="stat-title">Waktu Eksekusi</span>
-        <strong id="timeResult" class="stat-val accent-green">0.0000 ms</strong>
+    <section class="summary-grid">
+      <div class="card stat-card accent-indigo">
+        <div class="label">Algoritma Aktif</div>
+        <div id="activeAlgoLabel" class="value">Insertion Sort</div>
       </div>
-      <div class="panel stat-box">
-        <span class="stat-title">Jumlah Perbandingan</span>
-        <strong id="compResult" class="stat-val accent-blue">0</strong>
+      <div class="card stat-card accent-emerald">
+        <div class="label">Waktu Eksekusi</div>
+        <div id="timeResult" class="value">0.0000 ms</div>
       </div>
-      <div class="panel stat-box">
-        <span class="stat-title">Data Diproses</span>
-        <strong id="countResult" class="stat-val accent-amber">0 kota</strong>
+      <div class="card stat-card accent-cyan">
+        <div class="label">Jumlah Perbandingan</div>
+        <div id="compResult" class="value">0</div>
+      </div>
+      <div class="card stat-card accent-amber">
+        <div class="label">Jumlah Data</div>
+        <div id="countResult" class="value">0 kota</div>
       </div>
     </section>
 
-    <section class="panel">
-      <div class="table-top">
-        <h2>Hasil Prioritas Kota (Terbesar ke Terkecil)</h2>
-        <span id="tableInfo" class="table-meta">Menampilkan 0 data</span>
+    <section class="card table-card">
+      <div class="table-header">
+        <h2>Hasil Prioritas Kota (Populasi Terbesar ke Terkecil)</h2>
+        <span id="tableInfo" class="badge">Menampilkan 0 dari 0 data</span>
       </div>
 
-      <div class="table-scroll">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>#</th>
               <th>KOTA</th>
               <th>NEGARA</th>
-              <th class="right-col">POPULATION</th>
-              <th class="right-col">LAT</th>
-              <th class="right-col">LNG</th>
+              <th class="right">POPULATION</th>
+              <th class="right">LAT</th>
+              <th class="right">LNG</th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
         </table>
       </div>
     </section>
-  </main>
+  </div>
 
   <script src="strategies.js"></script>
   <script src="app.js"></script>
