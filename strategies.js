@@ -1,6 +1,6 @@
 class InsertionSortStrategy {
   getName() {
-    return "Insertion Sort (Iteratif)";
+    return "Insertion Sort";
   }
 
   sort(cities) {
@@ -9,12 +9,12 @@ class InsertionSortStrategy {
     const startTime = performance.now();
 
     for (let i = 1; i < data.length; i++) {
-      const key = data[i];
+      const current = data[i];
       let j = i - 1;
 
       while (j >= 0) {
         comparisons++;
-        if (data[j].population < key.population) {
+        if (data[j].population < current.population) {
           data[j + 1] = data[j];
           j--;
         } else {
@@ -22,7 +22,7 @@ class InsertionSortStrategy {
         }
       }
 
-      data[j + 1] = key;
+      data[j + 1] = current;
     }
 
     const endTime = performance.now();
@@ -37,7 +37,7 @@ class InsertionSortStrategy {
 
 class MergeSortStrategy {
   getName() {
-    return "Merge Sort (Rekursif)";
+    return "Merge Sort";
   }
 
   sort(cities) {
@@ -45,35 +45,35 @@ class MergeSortStrategy {
     const startTime = performance.now();
 
     function merge(left, right) {
-      const result = [];
+      const merged = [];
       let i = 0;
       let j = 0;
 
       while (i < left.length && j < right.length) {
         comparisons++;
         if (left[i].population >= right[j].population) {
-          result.push(left[i]);
-          i += 1;
+          merged.push(left[i]);
+          i++;
         } else {
-          result.push(right[j]);
-          j += 1;
+          merged.push(right[j]);
+          j++;
         }
       }
 
-      result.push(...left.slice(i));
-      result.push(...right.slice(j));
+      merged.push(...left.slice(i));
+      merged.push(...right.slice(j));
 
-      return result;
+      return merged;
     }
 
-    function mergeSort(arr) {
-      if (arr.length <= 1) {
-        return arr;
+    function mergeSort(items) {
+      if (items.length <= 1) {
+        return items;
       }
 
-      const mid = Math.floor(arr.length / 2);
-      const left = mergeSort(arr.slice(0, mid));
-      const right = mergeSort(arr.slice(mid));
+      const mid = Math.floor(items.length / 2);
+      const left = mergeSort(items.slice(0, mid));
+      const right = mergeSort(items.slice(mid));
 
       return merge(left, right);
     }
