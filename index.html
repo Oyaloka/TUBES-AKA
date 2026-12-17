@@ -31,7 +31,7 @@
       <p class="eyebrow">Coral Wave Palette</p>
       <h1>Sorting Cities by <em>Population</em>.</h1>
       <p class="hero-desc">
-        Bandingkan waktu eksekusi dan jumlah perbandingan Insertion Sort serta Merge Sort dari sampel dataset asli.
+        Bandingkan waktu eksekusi dan jumlah perbandingan Insertion Sort serta Merge Sort berdasarkan populasi kota.
       </p>
 
       <div class="control-bar">
@@ -86,13 +86,36 @@
       </div>
     </section>
 
+    <section class="chart-section">
+      <div class="chart-head">
+        <div>
+          <h2>Grafik Running Time (Insertion Sort vs Merge Sort)</h2>
+          <p id="chartSubtitle">Perbandingan waktu eksekusi (ms) pada skenario terpilih</p>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item">
+            <span class="swatch swatch-insertion"></span>
+            Insertion Sort
+          </span>
+          <span class="legend-item">
+            <span class="swatch swatch-merge"></span>
+            Merge Sort
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="runtimeChart"></canvas>
+      </div>
+    </section>
+
     <section class="table-section">
       <div class="table-head">
         <div>
           <h2>Hasil Pengurutan Populasi (Ascending)</h2>
           <p>Diurutkan dari populasi terkecil ke terbesar</p>
         </div>
-        <span id="tableInfo" class="table-pill">Menampilkan 0 dari 0 data</span>
+        <span id="tableInfo" class="table-pill">Menunggu dataset...</span>
       </div>
 
       <div class="table-box">
