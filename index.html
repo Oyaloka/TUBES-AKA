@@ -3,135 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CitySort — Insertion Sort vs Merge Sort</title>
+  <title>Sorting Cities by Population — Insertion vs Merge Sort</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span class="brand-name">CitySort</span>
-        <span class="brand-tag">World Cities</span>
-      </div>
-
-      <div class="topbar-meta">
-        <span>Ascending</span>
-        <span>•</span>
-        <span id="activeAlgoLabel" class="algo-pill">Insertion Sort</span>
-      </div>
-    </div>
-  </header>
-
-  <main class="container main-wrap">
-    <section class="hero">
-      <p class="eyebrow">Violet Dusk Palette</p>
-      <h1>Sorting Cities by <em>Population</em>.</h1>
-      <p class="hero-desc">
-        Bandingkan waktu eksekusi dan jumlah perbandingan Insertion Sort serta Merge Sort berdasarkan populasi kota.
+  <div class="page-wrapper">
+    <header class="hero-card">
+      <span class="badge">VIOLET DUSK PALETTE</span>
+      <h1>Sorting Cities by <span>Population.</span></h1>
+      <p>
+        Bandingkan estimasi waktu eksekusi $T(n) = C_{\text{op}} \times C(n)$ dan jumlah operasi $C(n)$
+        Insertion Sort serta Merge Sort berdasarkan data populasi kota.
       </p>
 
       <div class="control-bar">
         <div class="control-field">
           <label for="algoSelect">Algoritma</label>
           <select id="algoSelect">
-            <option value="insertion">Insertion Sort (Iteratif)</option>
             <option value="merge">Merge Sort (Rekursif)</option>
+            <option value="insertion">Insertion Sort (Iteratif)</option>
           </select>
         </div>
 
         <div class="control-field">
-          <label for="sizeSelect">Ukuran Data (n)</label>
+          <label for="sizeSelect">Ukuran Data (N)</label>
           <select id="sizeSelect">
             <option value="100">100 data</option>
-            <option value="250" selected>250 data</option>
+            <option value="250">250 data</option>
             <option value="400">400 data</option>
             <option value="600">600 data</option>
             <option value="800">800 data</option>
-            <option value="1000">1000 data</option>
+            <option value="1000" selected>1000 data</option>
           </select>
         </div>
 
         <div class="control-field">
           <label for="scenarioSelect">Skenario</label>
           <select id="scenarioSelect">
-            <option value="average" selected>Average (Acak)</option>
             <option value="best">Best (Terurut Naik)</option>
+            <option value="average" selected>Average (Acak)</option>
             <option value="worst">Worst (Terurut Turun)</option>
           </select>
         </div>
 
+        <div class="control-field">
+          <label for="csvFileInput">Upload CSV</label>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" />
+        </div>
+
         <div class="control-actions">
-          <button id="runBtn" type="button" class="btn-run">Jalankan</button>
-          <button id="shuffleBtn" type="button" class="btn-shuffle">Acak Sampel</button>
+          <button id="runBtn" type="button" class="btn-primary">Jalankan</button>
+          <button id="shuffleBtn" type="button" class="btn-secondary">Acak Sampel</button>
         </div>
       </div>
-    </section>
+    </header>
 
-    <section class="metrics">
+    <section class="metrics-grid">
       <div class="metric-card">
-        <span class="metric-label">Waktu Eksekusi</span>
-        <strong id="timeResult" class="metric-value">0.0000 ms</strong>
+        <span class="metric-label">Waktu Eksekusi T(n)</span>
+        <strong id="timeResult" class="metric-value">0.000000 ms</strong>
+        <small id="timeSecResult" class="metric-sub">0 detik</small>
       </div>
+
       <div class="metric-card">
-        <span class="metric-label">Jumlah Perbandingan</span>
+        <span class="metric-label">Jumlah Operasi C(n)</span>
         <strong id="compResult" class="metric-value">0</strong>
+        <small id="activeAlgoLabel" class="metric-sub">Merge Sort</small>
       </div>
+
       <div class="metric-card">
         <span class="metric-label">Jumlah Data</span>
         <strong id="countResult" class="metric-value">0 kota</strong>
+        <small id="tableInfo" class="metric-sub">Memuat dataset...</small>
       </div>
     </section>
 
-    <section class="chart-section">
-      <div class="chart-head">
+    <section class="chart-card">
+      <div class="chart-header">
         <div>
           <h2>Running Time (Best, Avg, Worst Case)</h2>
-          <p id="chartSubtitle">Perbandingan waktu eksekusi (detik) • Insertion Sort vs Merge Sort</p>
+          <p>Perbandingan estimasi waktu T(n) dalam detik &bull; Insertion Sort vs Merge Sort</p>
         </div>
-        <div class="chart-legend" id="chartLegend">
-          <span class="legend-item"><span class="line-sample dotted-ins"></span>Insertion Best</span>
-          <span class="legend-item"><span class="line-sample solid-ins"></span>Insertion Avg</span>
-          <span class="legend-item"><span class="line-sample dashed-ins"></span>Insertion Worst</span>
-          <span class="legend-item"><span class="line-sample dotted-mrg"></span>Merge Best</span>
-          <span class="legend-item"><span class="line-sample solid-mrg"></span>Merge Avg</span>
-          <span class="legend-item"><span class="line-sample dashed-mrg"></span>Merge Worst</span>
-        </div>
+        <div id="chartLegend" class="chart-legend"></div>
       </div>
-
-      <div class="chart-box">
-        <canvas id="runtimeChart"></canvas>
-      </div>
+      <canvas id="complexityChart" width="960" height="380"></canvas>
     </section>
 
-    <section class="table-section">
-      <div class="table-head">
-        <div>
-          <h2>Hasil Pengurutan Populasi (Ascending)</h2>
-          <p>Diurutkan dari populasi terkecil ke terbesar</p>
-        </div>
-        <span id="tableInfo" class="table-pill">Menunggu dataset...</span>
+    <section class="table-card">
+      <div class="table-header">
+        <h2>Pratinjau Hasil Urutan Kota</h2>
+        <span id="previewNote">Menampilkan maksimal 25 baris pertama</span>
       </div>
-
-      <div class="table-box">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>#</th>
-              <th>KOTA</th>
-              <th>NEGARA</th>
-              <th class="right-col">POPULATION</th>
-              <th class="right-col">LAT</th>
-              <th class="right-col">LNG</th>
+              <th>Kota</th>
+              <th>Negara</th>
+              <th>Populasi</th>
+              <th>Lat</th>
+              <th>Lng</th>
             </tr>
           </thead>
-          <tbody id="tableBody"></tbody>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="6" class="empty-msg">Belum ada data.</td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </section>
-  </main>
+  </div>
 
-  <script src="strategies.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
