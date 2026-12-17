@@ -83,7 +83,8 @@ function shuffleArray(arr) {
 }
 
 function buildScenarioSample(sourceCities, n, scenario) {
-  const limit = Math.min(n, sourceCities.length);
+  const safeN = Math.max(1, Number(n) || 100);
+  const limit = Math.min(safeN, sourceCities.length);
   const sample = sourceCities.slice(0, limit).map((item) => ({ ...item }));
 
   if (scenario === "best") {
@@ -109,13 +110,25 @@ function executeStrategy(strategy, data) {
   if (!strategy) {
     throw new Error("Strategy belum terdefinisi di strategies.js");
   }
+
+  let rawResult;
   if (typeof strategy.sort === "function") {
-    return strategy.sort(data);
+    rawResult = strategy.sort(data);
+  } else if (typeof strategy.sorting === "function") {
+    rawResult = strategy.sorting(data);
+  } else {
+    throw new Error("Method sort() / sorting() tidak ditemukan");
   }
-  if (typeof strategy.sorting === "function") {
-    return strategy.sorting(data);
-  }
-  throw new Error("Method sort() / sorting() tidak ditemukan");
+
+  const execTime = Number(rawResult?.executionTimeMs);
+  const comps = Number(rawResult?.comparisons);
+  const sorted = Array.isArray(rawResult?.sortedCities) ? rawResult.sortedCities : data;
+
+  return {
+    sortedCities: sorted,
+    executionTimeMs: Number.isFinite(execTime) && execTime >= 0 ? execTime : 0,
+    comparisons: Number.isFinite(comps) && comps >= 0 ? comps : 0,
+  };
 }
 
 function renderTable(cities) {
@@ -155,24 +168,27 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
     subtitle.textContent = `Perbandingan waktu eksekusi (ms) • Skenario: ${scenarioLabel}`;
   }
 
+  const cleanIns = insertionTimes.map((v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0));
+  const cleanMrg = mergeTimes.map((v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0));
+
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
   const width = canvas.clientWidth || 900;
   const height = canvas.clientHeight || 260;
 
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  canvas.width = Math.max(1, Math.floor(width * dpr));
+  canvas.height = Math.max(1, Math.floor(height * dpr));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
 
-  const pad = { top: 20, right: 24, bottom: 36, left: 64 };
+  const pad = { top: 20, right: 24, bottom: 36, left: 68 };
   const plotW = Math.max(10, width - pad.left - pad.right);
   const plotH = Math.max(10, height - pad.top - pad.bottom);
 
-  const maxVal = Math.max(...insertionTimes, ...mergeTimes, 0.01);
+  const maxVal = Math.max(...cleanIns, ...cleanMrg, 0.01);
   const yMax = maxVal * 1.15;
 
-  ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '500 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
 
@@ -182,14 +198,14 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
     const y = pad.top + plotH - ratio * plotH;
     const val = (yMax * ratio).toFixed(2);
 
-    ctx.strokeStyle = "rgba(176, 24, 61, 0.12)";
+    ctx.strokeStyle = "rgba(194, 164, 244, 0.16)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(pad.left, y);
     ctx.lineTo(pad.left + plotW, y);
     ctx.stroke();
 
-    ctx.fillStyle = "#7A3B4A";
+    ctx.fillStyle = "#C2A4F4";
     ctx.fillText(`${val} ms`, pad.left - 8, y);
   }
 
@@ -199,7 +215,7 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
 
   sizes.forEach((n, idx) => {
     const x = pad.left + idx * stepX;
-    ctx.fillStyle = "#7A3B4A";
+    ctx.fillStyle = "#C2A4F4";
     ctx.fillText(`${n}`, x, pad.top + plotH + 10);
   });
 
@@ -235,8 +251,8 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
     });
   }
 
-  drawLine(insertionTimes, "#FF5E5E", "rgba(255, 94, 94, 0.14)");
-  drawLine(mergeTimes, "#B0183D", "rgba(176, 24, 61, 0.12)");
+  drawLine(cleanIns, "#C2A4F4", "rgba(194, 164, 244, 0.16)");
+  drawLine(cleanMrg, "#8B4AE3", "rgba(139, 74, 227, 0.24)");
 }
 
 function updateChart(scenario, scenarioLabel) {
@@ -263,7 +279,7 @@ function runSorting() {
   if (!allCities.length) return;
 
   const algoKey = algoSelect.value;
-  const n = Number(sizeSelect.value);
+  const n = Number(sizeSelect.value) || 250;
   const scenario = scenarioSelect.value;
   const scenarioLabel = scenarioSelect.options[scenarioSelect.selectedIndex].text;
 
@@ -279,6 +295,12 @@ function runSorting() {
 
   renderTable(result.sortedCities);
   updateChart(scenario, scenarioLabel);
+}
+
+function handleShuffleSample() {
+  if (!allCities.length) return;
+  activeSample = shuffleArray(allCities);
+  runSorting();
 }
 
 async function loadDataset() {
@@ -309,12 +331,7 @@ async function loadDataset() {
 }
 
 runBtn.addEventListener("click", runSorting);
-
-shuffleBtn.addEventListener("click", () => {
-  if (!allCities.length) return;
-  activeSample = shuffleArray(allCities);
-  runSorting();
-});
+shuffleBtn.addEventListener("click", handleShuffleSample);
 
 algoSelect.addEventListener("change", () => {
   activeAlgoLabel.textContent = algoSelect.value === "merge" ? "Merge Sort" : "Insertion Sort";
