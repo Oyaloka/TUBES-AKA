@@ -3,78 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Analisis Sorting Populasi Kota — Insertion Sort vs Merge Sort</title>
+  <title>CitySort — Insertion Sort vs Merge Sort</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="top-banner">
-    <div class="container banner-inner">
-      <div>
-        <h1>Analisis Sorting Populasi Kota</h1>
-        <p>Perbandingan Insertion Sort &amp; Merge Sort (Ascending) dari dataset World Cities</p>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">CitySort</span>
+        <span class="brand-tag">World Cities</span>
       </div>
-      <div id="activeAlgoLabel" class="algo-pill">Insertion Sort</div>
+
+      <div class="topbar-meta">
+        <span>Ascending</span>
+        <span class="dot">•</span>
+        <span id="activeAlgoLabel" class="algo-pill">Insertion Sort</span>
+      </div>
     </div>
   </header>
 
-  <main class="container stack">
-    <section class="card controls-grid">
-      <div class="field">
-        <label for="algoSelect">Algoritma</label>
-        <select id="algoSelect">
-          <option value="insertion">Insertion Sort</option>
-          <option value="merge">Merge Sort</option>
-        </select>
-      </div>
+  <main class="container main-wrap">
+    <section class="hero">
+      <p class="eyebrow">Analisis Kompleksitas Algoritma</p>
+      <h1>Sorting Cities by <em>Population</em>.</h1>
+      <p class="hero-desc">
+        Bandingkan waktu eksekusi dan jumlah perbandingan Insertion Sort serta Merge Sort dari sampel dataset asli.
+      </p>
 
-      <div class="field">
-        <label for="sizeSelect">Jumlah Data (n)</label>
-        <select id="sizeSelect">
-          <option value="50">50 data</option>
-          <option value="100">100 data</option>
-          <option value="250" selected>250 data</option>
-          <option value="500">500 data</option>
-          <option value="1000">1000 data</option>
-        </select>
-      </div>
+      <div class="control-bar">
+        <div class="control-field">
+          <label for="algoSelect">Algoritma</label>
+          <select id="algoSelect">
+            <option value="insertion">Insertion Sort (Iteratif)</option>
+            <option value="merge">Merge Sort (Rekursif)</option>
+          </select>
+        </div>
 
-      <div class="field">
-        <label for="scenarioSelect">Skenario Input</label>
-        <select id="scenarioSelect">
-          <option value="average" selected>Average Case (Acak)</option>
-          <option value="best">Best Case (Terurut Naik)</option>
-          <option value="worst">Worst Case (Terurut Turun)</option>
-        </select>
-      </div>
+        <div class="control-field">
+          <label for="sizeSelect">Ukuran Data (n)</label>
+          <select id="sizeSelect">
+            <option value="100">100 data</option>
+            <option value="250" selected>250 data</option>
+            <option value="400">400 data</option>
+            <option value="600">600 data</option>
+            <option value="800">800 data</option>
+            <option value="1000">1000 data</option>
+          </select>
+        </div>
 
-      <div class="btn-group">
-        <button id="runBtn" type="button" class="btn-primary">Jalankan Sorting</button>
-        <button id="shuffleBtn" type="button" class="btn-secondary">Acak Data</button>
+        <div class="control-field">
+          <label for="scenarioSelect">Skenario</label>
+          <select id="scenarioSelect">
+            <option value="average" selected>Average (Acak)</option>
+            <option value="best">Best (Terurut Naik)</option>
+            <option value="worst">Worst (Terurut Turun)</option>
+          </select>
+        </div>
+
+        <div class="control-actions">
+          <button id="runBtn" type="button" class="btn-run">Jalankan</button>
+          <button id="shuffleBtn" type="button" class="btn-shuffle">Acak Sampel</button>
+        </div>
       </div>
     </section>
 
-    <section class="metrics-grid">
-      <div class="card metric-card border-teal">
+    <section class="metrics">
+      <div class="metric-card">
         <span class="metric-label">Waktu Eksekusi</span>
-        <strong id="timeResult" class="metric-value text-teal">0.0000 ms</strong>
+        <strong id="timeResult" class="metric-value">0.0000 ms</strong>
       </div>
-      <div class="card metric-card border-indigo">
+      <div class="metric-card">
         <span class="metric-label">Jumlah Perbandingan</span>
-        <strong id="compResult" class="metric-value text-indigo">0</strong>
+        <strong id="compResult" class="metric-value">0</strong>
       </div>
-      <div class="card metric-card border-amber">
+      <div class="metric-card">
         <span class="metric-label">Jumlah Data</span>
-        <strong id="countResult" class="metric-value text-amber">0 kota</strong>
+        <strong id="countResult" class="metric-value">0 kota</strong>
       </div>
     </section>
 
-    <section class="card">
+    <section class="table-section">
       <div class="table-head">
-        <h2>Hasil Pengurutan Kota (Ascending — Populasi Terkecil ke Terbesar)</h2>
-        <span id="tableInfo" class="table-badge">Menampilkan 0 dari 0 data</span>
+        <div>
+          <h2>Hasil Pengurutan Populasi (Ascending)</h2>
+          <p>Diurutkan dari populasi terkecil ke terbesar</p>
+        </div>
+        <span id="tableInfo" class="table-pill">Menampilkan 0 dari 0 data</span>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-box">
         <table>
           <thead>
             <tr>
