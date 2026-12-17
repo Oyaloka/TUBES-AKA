@@ -125,3 +125,135 @@ scenarioSelect.addEventListener("change", () => { createSample(); runAndRender()
 algoSelect.addEventListener("change", runAndRender);
 
 loadDataset();
+function getStrategyRunner(strategy) {
+  return typeof strategy.sort === "function"
+    ? strategy.sort.bind(strategy)
+    : strategy.sorting.bind(strategy);
+}
+
+function buildScenarioData(baseCities, n, scenario) {
+  const sample = baseCities.slice(0, n).map((city) => ({ ...city }));
+
+  if (scenario === "best") {
+    sample.sort((a, b) => a.population - b.population);
+  } else if (scenario === "worst") {
+    sample.sort((a, b) => b.population - a.population);
+  }
+
+  return sample;
+}
+
+function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioText) {
+  const canvas = document.getElementById("runtimeChart");
+  const subtitle = document.getElementById("chartSubtitle");
+  if (!canvas) return;
+
+  if (subtitle) {
+    subtitle.textContent = `Perbandingan waktu eksekusi (ms) • Skenario: ${scenarioText}`;
+  }
+
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.clientWidth || 920;
+  const cssHeight = canvas.clientHeight || 270;
+
+  canvas.width = cssWidth * dpr;
+  canvas.height = cssHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+  const pad = { top: 24, right: 24, bottom: 38, left: 56 };
+  const plotW = cssWidth - pad.left - pad.right;
+  const plotH = cssHeight - pad.top - pad.bottom;
+
+  const maxVal = Math.max(...insertionTimes, ...mergeTimes, 0.01);
+  const yMax = maxVal * 1.15;
+
+  ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+
+  const rows = 4;
+  for (let r = 0; r <= rows; r++) {
+    const ratio = r / rows;
+    const y = pad.top + plotH - ratio * plotH;
+    const val = (yMax * ratio).toFixed(2);
+
+    ctx.strokeStyle = "rgba(176, 24, 61, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + plotW, y);
+    ctx.stroke();
+
+    ctx.fillStyle = "#7A3B4A";
+    ctx.fillText(`${val} ms`, pad.left - 8, y);
+  }
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  const stepX = sizes.length > 1 ? plotW / (sizes.length - 1) : 0;
+
+  sizes.forEach((n, idx) => {
+    const x = pad.left + idx * stepX;
+    ctx.fillStyle = "#7A3B4A";
+    ctx.fillText(`${n}`, x, pad.top + plotH + 10);
+  });
+
+  function drawSeries(values, strokeColor, fillColor) {
+    if (!values.length) return;
+
+    const points = values.map((v, idx) => ({
+      x: pad.left + idx * stepX,
+      y: pad.top + plotH - (v / yMax) * plotH,
+    }));
+
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, pad.top + plotH);
+    points.forEach((pt) => ctx.lineTo(pt.x, pt.y));
+    ctx.lineTo(points[points.length - 1].x, pad.top + plotH);
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+
+    ctx.beginPath();
+    points.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    points.forEach((pt) => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
+      ctx.fill();
+    });
+  }
+
+  drawSeries(insertionTimes, "#FF5E5E", "rgba(255, 94, 94, 0.14)");
+  drawSeries(mergeTimes, "#B0183D", "rgba(176, 24, 61, 0.12)");
+}
+
+function updateRuntimeChartFromDataset(baseCities, scenario, scenarioText) {
+  const sizeSelect = document.getElementById("sizeSelect");
+  const sizes = sizeSelect
+    ? Array.from(sizeSelect.options).map((opt) => Number(opt.value))
+    : [100, 250, 400, 600, 800, 1000];
+
+  const insertion = new InsertionSortStrategy();
+  const merge = new MergeSortStrategy();
+  const runInsertion = getStrategyRunner(insertion);
+  const runMerge = getStrategyRunner(merge);
+
+  const insertionTimes = sizes.map(
+    (n) => runInsertion(buildScenarioData(baseCities, n, scenario)).executionTimeMs
+  );
+  const mergeTimes = sizes.map(
+    (n) => runMerge(buildScenarioData(baseCities, n, scenario)).executionTimeMs
+  );
+
+  renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioText);
+}
