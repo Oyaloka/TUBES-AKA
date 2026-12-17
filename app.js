@@ -1,5 +1,9 @@
 const CSV_PATH = "./Data/worldcities.csv";
 
+// Konstanta rumus perhitungan manual (dalam detik)
+const CMP_SEC = 0.0000004;
+const SHIFT_SEC = 0.0000003;
+
 let allCities = [];
 let activeSample = [];
 
@@ -120,15 +124,34 @@ function executeStrategy(strategy, data) {
     throw new Error("Method sort() / sorting() tidak ditemukan");
   }
 
-  const execTime = Number(rawResult?.executionTimeMs);
   const comps = Number(rawResult?.comparisons);
   const sorted = Array.isArray(rawResult?.sortedCities) ? rawResult.sortedCities : data;
 
   return {
     sortedCities: sorted,
-    executionTimeMs: Number.isFinite(execTime) && execTime >= 0 ? execTime : 0,
     comparisons: Number.isFinite(comps) && comps >= 0 ? comps : 0,
   };
+}
+
+function calculateManualRuntimeSec(algoKey, n, comparisons, shifts = 0) {
+  const safeN = Math.max(1, Number(n) || 1);
+  const safeComp = Math.max(0, Number(comparisons) || 0);
+  const safeShifts = Math.max(0, Number(shifts) || 0);
+
+  if (algoKey === "merge") {
+    const mergeSteps = safeN * Math.log2(safeN + 1);
+    return safeComp * CMP_SEC + mergeSteps * SHIFT_SEC;
+  }
+
+  return safeComp * CMP_SEC + safeShifts * SHIFT_SEC;
+}
+
+function formatSecondsTick(val) {
+  if (!Number.isFinite(val) || val <= 0) return "0.0000000001";
+  if (val >= 0.0001) return val.toFixed(4);
+  if (val >= 0.000001) return val.toFixed(6);
+  if (val >= 0.00000001) return val.toFixed(8);
+  return val.toFixed(10);
 }
 
 function renderTable(cities) {
@@ -159,44 +182,47 @@ function renderTable(cities) {
   tableInfo.textContent = `Menampilkan ${previewLimit} dari ${cities.length} data`;
 }
 
-function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
+function renderMultiScenarioChart(sizes, seriesList) {
   const canvas = document.getElementById("runtimeChart");
-  const subtitle = document.getElementById("chartSubtitle");
   if (!canvas) return;
-
-  if (subtitle) {
-    subtitle.textContent = `Perbandingan waktu eksekusi (ms) • Skenario: ${scenarioLabel}`;
-  }
-
-  const cleanIns = insertionTimes.map((v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0));
-  const cleanMrg = mergeTimes.map((v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0));
 
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
-  const width = canvas.clientWidth || 900;
-  const height = canvas.clientHeight || 260;
+  const width = canvas.clientWidth || 920;
+  const height = canvas.clientHeight || 310;
 
   canvas.width = Math.max(1, Math.floor(width * dpr));
   canvas.height = Math.max(1, Math.floor(height * dpr));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
 
-  const pad = { top: 20, right: 24, bottom: 36, left: 68 };
+  const pad = { top: 20, right: 24, bottom: 44, left: 96 };
   const plotW = Math.max(10, width - pad.left - pad.right);
   const plotH = Math.max(10, height - pad.top - pad.bottom);
 
-  const maxVal = Math.max(...cleanIns, ...cleanMrg, 0.01);
-  const yMax = maxVal * 1.15;
+  const allValues = seriesList.flatMap((s) => s.values).filter((v) => Number.isFinite(v) && v > 0);
+  const minVal = allValues.length ? Math.min(...allValues) * 0.75 : 1e-9;
+  const maxVal = allValues.length ? Math.max(...allValues) * 1.25 : 1e-4;
 
-  ctx.font = '500 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const logMin = Math.log10(minVal);
+  const logMax = Math.log10(maxVal);
+  const logSpan = Math.max(0.0001, logMax - logMin);
+
+  function valueToY(v) {
+    const safeV = Math.max(minVal, Number(v) || minVal);
+    const norm = (Math.log10(safeV) - logMin) / logSpan;
+    return pad.top + plotH - Math.min(1, Math.max(0, norm)) * plotH;
+  }
+
+  ctx.font = '500 10.5px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
 
-  const rows = 4;
-  for (let r = 0; r <= rows; r++) {
-    const ratio = r / rows;
-    const y = pad.top + plotH - ratio * plotH;
-    const val = (yMax * ratio).toFixed(2);
+  const yTicks = 5;
+  for (let i = 0; i <= yTicks; i++) {
+    const t = i / yTicks;
+    const y = pad.top + plotH - t * plotH;
+    const tickVal = Math.pow(10, logMin + t * logSpan);
 
     ctx.strokeStyle = "rgba(194, 164, 244, 0.16)";
     ctx.lineWidth = 1;
@@ -206,7 +232,7 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
     ctx.stroke();
 
     ctx.fillStyle = "#C2A4F4";
-    ctx.fillText(`${val} ms`, pad.left - 8, y);
+    ctx.fillText(formatSecondsTick(tickVal), pad.left - 10, y);
   }
 
   ctx.textAlign = "center";
@@ -219,60 +245,72 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
     ctx.fillText(`${n}`, x, pad.top + plotH + 10);
   });
 
-  function drawLine(values, color, fill) {
-    if (!values.length) return;
-    const pts = values.map((v, idx) => ({
+  ctx.font = '600 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  ctx.fillStyle = "#F0E8FF";
+  ctx.fillText("Input Size (n)", pad.left + plotW / 2, height - 14);
+
+  seriesList.forEach((series) => {
+    if (!series.values.length) return;
+
+    const pts = series.values.map((v, idx) => ({
       x: pad.left + idx * stepX,
-      y: pad.top + plotH - (v / yMax) * plotH,
+      y: valueToY(v),
     }));
 
+    ctx.save();
+    ctx.setLineDash(series.dash || []);
+    ctx.strokeStyle = series.color;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(pts[0].x, pad.top + plotH);
-    pts.forEach((p) => ctx.lineTo(p.x, p.y));
-    ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-
-    ctx.beginPath();
-    pts.forEach((p, idx) => {
-      if (idx === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
     });
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
     ctx.stroke();
+    ctx.restore();
 
-    pts.forEach((p) => {
+    pts.forEach((pt) => {
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = color;
+      ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = series.color;
       ctx.fill();
     });
-  }
-
-  drawLine(cleanIns, "#C2A4F4", "rgba(194, 164, 244, 0.16)");
-  drawLine(cleanMrg, "#8B4AE3", "rgba(139, 74, 227, 0.24)");
+  });
 }
 
-function updateChart(scenario, scenarioLabel) {
+function updateChart() {
   if (!allCities.length) return;
 
   const sizes = Array.from(sizeSelect.options).map((opt) => Number(opt.value));
   const insStrategy = createStrategy("insertion");
   const mrgStrategy = createStrategy("merge");
+  const scenarios = ["best", "average", "worst"];
 
-  const insertionTimes = sizes.map((n) => {
-    const data = buildScenarioSample(activeSample, n, scenario);
-    return executeStrategy(insStrategy, data).executionTimeMs;
+  const insByScenario = {};
+  const mrgByScenario = {};
+
+  scenarios.forEach((sc) => {
+    insByScenario[sc] = sizes.map((n) => {
+      const sample = buildScenarioSample(activeSample, n, sc);
+      const res = executeStrategy(insStrategy, sample);
+      return calculateManualRuntimeSec("insertion", n, res.comparisons, res.comparisons);
+    });
+
+    mrgByScenario[sc] = sizes.map((n) => {
+      const sample = buildScenarioSample(activeSample, n, sc);
+      const res = executeStrategy(mrgStrategy, sample);
+      return calculateManualRuntimeSec("merge", n, res.comparisons, 0);
+    });
   });
 
-  const mergeTimes = sizes.map((n) => {
-    const data = buildScenarioSample(activeSample, n, scenario);
-    return executeStrategy(mrgStrategy, data).executionTimeMs;
-  });
-
-  renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel);
+  renderMultiScenarioChart(sizes, [
+    { label: "Insertion Best", values: insByScenario.best, color: "#9F7AEA", dash: [2, 3] },
+    { label: "Insertion Avg", values: insByScenario.average, color: "#C2A4F4", dash: [] },
+    { label: "Insertion Worst", values: insByScenario.worst, color: "#F0E8FF", dash: [6, 4] },
+    { label: "Merge Best", values: mrgByScenario.best, color: "#6B21A8", dash: [2, 3] },
+    { label: "Merge Avg", values: mrgByScenario.average, color: "#8B4AE3", dash: [] },
+    { label: "Merge Worst", values: mrgByScenario.worst, color: "#B779F4", dash: [6, 4] },
+  ]);
 }
 
 function runSorting() {
@@ -281,20 +319,22 @@ function runSorting() {
   const algoKey = algoSelect.value;
   const n = Number(sizeSelect.value) || 250;
   const scenario = scenarioSelect.value;
-  const scenarioLabel = scenarioSelect.options[scenarioSelect.selectedIndex].text;
 
   const strategy = createStrategy(algoKey);
   const inputData = buildScenarioSample(activeSample, n, scenario);
   const result = executeStrategy(strategy, inputData);
 
+  const shiftsEstimate = algoKey === "insertion" ? result.comparisons : 0;
+  const manualSec = calculateManualRuntimeSec(algoKey, n, result.comparisons, shiftsEstimate);
+
   const algoName = typeof strategy.getName === "function" ? strategy.getName() : "Sorting";
   activeAlgoLabel.textContent = algoName;
-  timeResult.textContent = `${result.executionTimeMs.toFixed(4)} ms`;
+  timeResult.textContent = `${(manualSec * 1000).toFixed(4)} ms`;
   compResult.textContent = result.comparisons.toLocaleString("id-ID");
   countResult.textContent = `${result.sortedCities.length} kota`;
 
   renderTable(result.sortedCities);
-  updateChart(scenario, scenarioLabel);
+  updateChart();
 }
 
 function handleShuffleSample() {
@@ -337,4 +377,5 @@ algoSelect.addEventListener("change", () => {
   activeAlgoLabel.textContent = algoSelect.value === "merge" ? "Merge Sort" : "Insertion Sort";
 });
 
+window.addEventListener("DOMContentLoaded", loadDataset);
 window.addEventListener("DOMContentLoaded", loadDataset);
