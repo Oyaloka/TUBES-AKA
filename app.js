@@ -1,7 +1,7 @@
 const CSV_PATH = "./Data/worldcities.csv";
 
 let allCities = [];
-let sampleData = [];
+let activeSample = [];
 
 const algoSelect = document.getElementById("algoSelect");
 const sizeSelect = document.getElementById("sizeSelect");
@@ -16,123 +16,75 @@ const countResult = document.getElementById("countResult");
 const tableInfo = document.getElementById("tableInfo");
 const tableBody = document.getElementById("tableBody");
 
-function getStrategy() {
-  if (algoSelect.value === "merge") {
-    return typeof MergeSort === "function" ? new MergeSort() : new MergeSortStrategy();
-  }
-  return typeof InsertionSort === "function" ? new InsertionSort() : new InsertionSortStrategy();
-}
+function parseCSVLine(line) {
+  const result = [];
+  let current = "";
+  let inQuotes = false;
 
-function executeStrategy(strategy, data) {
-  return typeof strategy.sorting === "function" ? strategy.sorting(data) : strategy.sort(data);
-}
-
-function parseCsvLine(line) {
-  const cols = [];
-  let val = "";
-  let quoted = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    if (ch === '"') quoted = !quoted;
-    else if (ch === "," && !quoted) { cols.push(val.trim()); val = ""; }
-    else val += ch;
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      result.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
   }
-  cols.push(val.trim());
-  return cols;
+  result.push(current.trim());
+  return result;
 }
 
-async function loadDataset() {
-  try {
-    const res = await fetch(CSV_PATH);
-    if (!res.ok) throw new Error("Gagal ambil CSV");
-    const lines = (await res.text()).split(/\r?\n/).filter((l) => l.trim() !== "");
-    const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+function parseCitiesCSV(csvText) {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
 
-    const iName = headers.findIndex((h) => h === "city" || h === "city_ascii" || h === "name");
-    const iCountry = headers.findIndex((h) => h === "country");
-    const iPop = headers.findIndex((h) => h === "population");
-    const iLat = headers.findIndex((h) => h === "lat");
-    const iLng = headers.findIndex((h) => h === "lng");
+  if (lines.length < 2) return [];
 
-    allCities = lines.slice(1).map((line) => {
-      const c = parseCsvLine(line);
-      const pop = parseFloat(c[iPop]);
-      return Number.isNaN(pop) || pop <= 0 ? null : {
-        name: c[iName] || "-",
-        country: c[iCountry] || "-",
-        population: Math.round(pop),
-        lat: parseFloat(c[iLat]) || 0,
-        lng: parseFloat(c[iLng]) || 0,
-      };
-    }).filter(Boolean);
+  const headers = parseCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").toLowerCase());
+  const cityIdx = headers.indexOf("city_ascii") !== -1 ? headers.indexOf("city_ascii") : headers.indexOf("city");
+  const countryIdx = headers.indexOf("country");
+  const popIdx = headers.indexOf("population");
+  const latIdx = headers.indexOf("lat");
+  const lngIdx = headers.indexOf("lng");
 
-    createSample();
-    runAndRender();
-  } catch (err) {
-    tableInfo.textContent = "Gagal memuat CSV";
-    tableBody.innerHTML = `<tr><td colspan="6" class="empty-cell">Cek file di ${CSV_PATH} lewat Live Server.</td></tr>`;
+  const cities = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, ""));
+    const population = Number(cols[popIdx]);
+    const lat = Number(cols[latIdx]);
+    const lng = Number(cols[lngIdx]);
+
+    if (!Number.isFinite(population) || population <= 0) continue;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+    cities.push({
+      city: cols[cityIdx] || `Kota ${i}`,
+      country: cols[countryIdx] || "-",
+      population,
+      lat,
+      lng,
+    });
   }
+
+  return cities;
 }
 
-function createSample() {
-  const n = parseInt(sizeSelect.value, 10);
-  const scenario = scenarioSelect.value;
-  const pool = allCities.slice();
-
-  for (let i = pool.length - 1; i > 0; i--) {
+function shuffleArray(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-
-  let picked = pool.slice(0, Math.min(n, pool.length));
-  if (scenario === "best") {
-    picked = executeStrategy(new InsertionSort(), picked).sortedCities;
-  } else if (scenario === "worst") {
-    picked = executeStrategy(new InsertionSort(), picked).sortedCities.reverse();
-  }
-  sampleData = picked;
+  return copy;
 }
 
-function runAndRender() {
-  if (!sampleData.length) return;
-  const strategy = getStrategy();
-  const res = executeStrategy(strategy, sampleData);
-
-  activeAlgoLabel.textContent = typeof strategy.getName === "function" ? strategy.getName() : algoSelect.value;
-  timeResult.textContent = `${res.executionTimeMs.toFixed(4)} ms`;
-  compResult.textContent = res.comparisons.toLocaleString("id-ID");
-  countResult.textContent = `${res.sortedCities.length} kota`;
-
-  const showCount = Math.min(50, res.sortedCities.length);
-  tableInfo.textContent = `Menampilkan ${showCount} dari ${res.sortedCities.length} data`;
-
-  tableBody.innerHTML = res.sortedCities.slice(0, showCount).map((city, idx) => `
-    <tr>
-      <td class="num-col">${idx + 1}</td>
-      <td class="bold-col">${city.name}</td>
-      <td>${city.country}</td>
-      <td class="right-col pop-col">${city.population.toLocaleString("en-US")}</td>
-      <td class="right-col muted-col">${city.lat.toFixed(4)}</td>
-      <td class="right-col muted-col">${city.lng.toFixed(4)}</td>
-    </tr>
-  `).join("");
-}
-
-runBtn.addEventListener("click", runAndRender);
-shuffleBtn.addEventListener("click", () => { createSample(); runAndRender(); });
-sizeSelect.addEventListener("change", () => { createSample(); runAndRender(); });
-scenarioSelect.addEventListener("change", () => { createSample(); runAndRender(); });
-algoSelect.addEventListener("change", runAndRender);
-
-loadDataset();
-function getStrategyRunner(strategy) {
-  return typeof strategy.sort === "function"
-    ? strategy.sort.bind(strategy)
-    : strategy.sorting.bind(strategy);
-}
-
-function buildScenarioData(baseCities, n, scenario) {
-  const sample = baseCities.slice(0, n).map((city) => ({ ...city }));
+function buildScenarioSample(sourceCities, n, scenario) {
+  const limit = Math.min(n, sourceCities.length);
+  const sample = sourceCities.slice(0, limit).map((item) => ({ ...item }));
 
   if (scenario === "best") {
     sample.sort((a, b) => a.population - b.population);
@@ -143,28 +95,79 @@ function buildScenarioData(baseCities, n, scenario) {
   return sample;
 }
 
-function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioText) {
+function createStrategy(algoKey) {
+  if (algoKey === "merge") {
+    if (typeof MergeSortStrategy !== "undefined") return new MergeSortStrategy();
+    if (typeof MergeSort !== "undefined") return new MergeSort();
+  }
+  if (typeof InsertionSortStrategy !== "undefined") return new InsertionSortStrategy();
+  if (typeof InsertionSort !== "undefined") return new InsertionSort();
+  return null;
+}
+
+function executeStrategy(strategy, data) {
+  if (!strategy) {
+    throw new Error("Strategy belum terdefinisi di strategies.js");
+  }
+  if (typeof strategy.sort === "function") {
+    return strategy.sort(data);
+  }
+  if (typeof strategy.sorting === "function") {
+    return strategy.sorting(data);
+  }
+  throw new Error("Method sort() / sorting() tidak ditemukan");
+}
+
+function renderTable(cities) {
+  if (!cities.length) {
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-msg">Tidak ada data untuk ditampilkan.</td></tr>`;
+    tableInfo.textContent = "Menampilkan 0 dari 0 data";
+    return;
+  }
+
+  const previewLimit = Math.min(cities.length, 100);
+  const rowsHtml = cities
+    .slice(0, previewLimit)
+    .map(
+      (c, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${c.city}</td>
+        <td>${c.country}</td>
+        <td class="right-col">${c.population.toLocaleString("id-ID")}</td>
+        <td class="right-col">${c.lat.toFixed(4)}</td>
+        <td class="right-col">${c.lng.toFixed(4)}</td>
+      </tr>
+    `
+    )
+    .join("");
+
+  tableBody.innerHTML = rowsHtml;
+  tableInfo.textContent = `Menampilkan ${previewLimit} dari ${cities.length} data`;
+}
+
+function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel) {
   const canvas = document.getElementById("runtimeChart");
   const subtitle = document.getElementById("chartSubtitle");
   if (!canvas) return;
 
   if (subtitle) {
-    subtitle.textContent = `Perbandingan waktu eksekusi (ms) • Skenario: ${scenarioText}`;
+    subtitle.textContent = `Perbandingan waktu eksekusi (ms) • Skenario: ${scenarioLabel}`;
   }
 
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
-  const cssWidth = canvas.clientWidth || 920;
-  const cssHeight = canvas.clientHeight || 270;
+  const width = canvas.clientWidth || 900;
+  const height = canvas.clientHeight || 260;
 
-  canvas.width = cssWidth * dpr;
-  canvas.height = cssHeight * dpr;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cssWidth, cssHeight);
+  ctx.clearRect(0, 0, width, height);
 
-  const pad = { top: 24, right: 24, bottom: 38, left: 56 };
-  const plotW = cssWidth - pad.left - pad.right;
-  const plotH = cssHeight - pad.top - pad.bottom;
+  const pad = { top: 20, right: 24, bottom: 36, left: 64 };
+  const plotW = Math.max(10, width - pad.left - pad.right);
+  const plotH = Math.max(10, height - pad.top - pad.bottom);
 
   const maxVal = Math.max(...insertionTimes, ...mergeTimes, 0.01);
   const yMax = maxVal * 1.15;
@@ -200,60 +203,121 @@ function renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioText) {
     ctx.fillText(`${n}`, x, pad.top + plotH + 10);
   });
 
-  function drawSeries(values, strokeColor, fillColor) {
+  function drawLine(values, color, fill) {
     if (!values.length) return;
-
-    const points = values.map((v, idx) => ({
+    const pts = values.map((v, idx) => ({
       x: pad.left + idx * stepX,
       y: pad.top + plotH - (v / yMax) * plotH,
     }));
 
     ctx.beginPath();
-    ctx.moveTo(points[0].x, pad.top + plotH);
-    points.forEach((pt) => ctx.lineTo(pt.x, pt.y));
-    ctx.lineTo(points[points.length - 1].x, pad.top + plotH);
+    ctx.moveTo(pts[0].x, pad.top + plotH);
+    pts.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
     ctx.closePath();
-    ctx.fillStyle = fillColor;
+    ctx.fillStyle = fill;
     ctx.fill();
 
     ctx.beginPath();
-    points.forEach((pt, idx) => {
-      if (idx === 0) ctx.moveTo(pt.x, pt.y);
-      else ctx.lineTo(pt.x, pt.y);
+    pts.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     });
-    ctx.strokeStyle = strokeColor;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    points.forEach((pt) => {
+    pts.forEach((p) => {
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = strokeColor;
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
       ctx.fill();
     });
   }
 
-  drawSeries(insertionTimes, "#FF5E5E", "rgba(255, 94, 94, 0.14)");
-  drawSeries(mergeTimes, "#B0183D", "rgba(176, 24, 61, 0.12)");
+  drawLine(insertionTimes, "#FF5E5E", "rgba(255, 94, 94, 0.14)");
+  drawLine(mergeTimes, "#B0183D", "rgba(176, 24, 61, 0.12)");
 }
 
-function updateRuntimeChartFromDataset(baseCities, scenario, scenarioText) {
-  const sizeSelect = document.getElementById("sizeSelect");
-  const sizes = sizeSelect
-    ? Array.from(sizeSelect.options).map((opt) => Number(opt.value))
-    : [100, 250, 400, 600, 800, 1000];
+function updateChart(scenario, scenarioLabel) {
+  if (!allCities.length) return;
 
-  const insertion = new InsertionSortStrategy();
-  const merge = new MergeSortStrategy();
-  const runInsertion = getStrategyRunner(insertion);
-  const runMerge = getStrategyRunner(merge);
+  const sizes = Array.from(sizeSelect.options).map((opt) => Number(opt.value));
+  const insStrategy = createStrategy("insertion");
+  const mrgStrategy = createStrategy("merge");
 
-  const insertionTimes = sizes.map(
-    (n) => runInsertion(buildScenarioData(baseCities, n, scenario)).executionTimeMs
-  );
-  const mergeTimes = sizes.map(
-    (n) => runMerge(buildScenarioData(baseCities, n, scenario)).executionTimeMs
-  );
+  const insertionTimes = sizes.map((n) => {
+    const data = buildScenarioSample(activeSample, n, scenario);
+    return executeStrategy(insStrategy, data).executionTimeMs;
+  });
 
-  renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioText);
+  const mergeTimes = sizes.map((n) => {
+    const data = buildScenarioSample(activeSample, n, scenario);
+    return executeStrategy(mrgStrategy, data).executionTimeMs;
+  });
+
+  renderRuntimeChart(sizes, insertionTimes, mergeTimes, scenarioLabel);
 }
+
+function runSorting() {
+  if (!allCities.length) return;
+
+  const algoKey = algoSelect.value;
+  const n = Number(sizeSelect.value);
+  const scenario = scenarioSelect.value;
+  const scenarioLabel = scenarioSelect.options[scenarioSelect.selectedIndex].text;
+
+  const strategy = createStrategy(algoKey);
+  const inputData = buildScenarioSample(activeSample, n, scenario);
+  const result = executeStrategy(strategy, inputData);
+
+  const algoName = typeof strategy.getName === "function" ? strategy.getName() : "Sorting";
+  activeAlgoLabel.textContent = algoName;
+  timeResult.textContent = `${result.executionTimeMs.toFixed(4)} ms`;
+  compResult.textContent = result.comparisons.toLocaleString("id-ID");
+  countResult.textContent = `${result.sortedCities.length} kota`;
+
+  renderTable(result.sortedCities);
+  updateChart(scenario, scenarioLabel);
+}
+
+async function loadDataset() {
+  try {
+    tableInfo.textContent = "Memuat CSV...";
+    const res = await fetch(CSV_PATH);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const text = await res.text();
+    allCities = parseCitiesCSV(text);
+
+    if (!allCities.length) {
+      throw new Error("Data populasi kosong");
+    }
+
+    activeSample = shuffleArray(allCities);
+    runSorting();
+  } catch (err) {
+    tableInfo.textContent = "Gagal memuat CSV";
+    tableBody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-msg">
+          Cek file di ${CSV_PATH} lewat Live Server (${err.message}).
+        </td>
+      </tr>
+    `;
+  }
+}
+
+runBtn.addEventListener("click", runSorting);
+
+shuffleBtn.addEventListener("click", () => {
+  if (!allCities.length) return;
+  activeSample = shuffleArray(allCities);
+  runSorting();
+});
+
+algoSelect.addEventListener("change", () => {
+  activeAlgoLabel.textContent = algoSelect.value === "merge" ? "Merge Sort" : "Insertion Sort";
+});
+
+window.addEventListener("DOMContentLoaded", loadDataset);
