@@ -1,181 +1,245 @@
-const DATASET_PATH = "./data/worldcities.csv";
+const CSV_PATHS = ["./Data/worldcities.csv", "./worldcities.csv"];
+const SIZES = [100, 250, 400, 600, 800, 1000];
 
 let allCities = [];
-let activeSample = [];
+let currentData = [];
 
-const sorter = new CitySorter(new InsertionSortStrategy());
+const strategies = {
+  insertion: new InsertionSortStrategy(),
+  merge: new MergeSortStrategy(),
+};
+const sorter = new CitySorter(strategies.merge);
 
-const algoSelect = document.getElementById("algoSelect");
-const sizeSelect = document.getElementById("sizeSelect");
-const scenarioSelect = document.getElementById("scenarioSelect");
-const runBtn = document.getElementById("runBtn");
-const shuffleBtn = document.getElementById("shuffleBtn");
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("id-ID");
 
-const activeAlgoLabel = document.getElementById("activeAlgoLabel");
-const timeResult = document.getElementById("timeResult");
-const compResult = document.getElementById("compResult");
-const countResult = document.getElementById("countResult");
-const tableInfo = document.getElementById("tableInfo");
-const tableBody = document.getElementById("tableBody");
-
-function splitCsvLine(line) {
-  const values = [];
-  let cell = "";
-  let insideQuotes = false;
-
+function splitCSVLine(line) {
+  const out = [];
+  let val = "";
+  let quoted = false;
   for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      insideQuotes = !insideQuotes;
-    } else if (char === "," && !insideQuotes) {
-      values.push(cell.trim());
-      cell = "";
-    } else {
-      cell += char;
-    }
+    const c = line[i];
+    if (c === '"' && line[i + 1] === '"') { val += '"'; i++; }
+    else if (c === '"') { quoted = !quoted; }
+    else if (c === "," && !quoted) { out.push(val.trim()); val = ""; }
+    else { val += c; }
   }
-  values.push(cell.trim());
-  return values;
+  out.push(val.trim());
+  return out;
+}
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+
+  const headers = splitCSVLine(lines[0]).map((h) => h.toLowerCase());
+  const iCity = headers.includes("city_ascii") ? headers.indexOf("city_ascii") : headers.indexOf("city");
+  const iCountry = headers.indexOf("country");
+  const iPop = headers.indexOf("population");
+  const iLat = headers.indexOf("lat");
+  const iLng = headers.indexOf("lng");
+
+  const list = [];
+  for (let i = 1; i < lines.length; i++) {
+    const col = splitCSVLine(lines[i]);
+    const name = col[iCity];
+    const pop = Number(col[iPop]);
+    const lat = iLat !== -1 ? Number(col[iLat]) : null;
+    const lng = iLng !== -1 ? Number(col[iLng]) : null;
+
+    if (!name || !Number.isFinite(pop) || pop <= 0) continue;
+    list.push({
+      name: iCountry !== -1 && col[iCountry] ? `${name}, ${col[iCountry]}` : name,
+      population: pop,
+      lat: Number.isFinite(lat) ? lat : null,
+      lng: Number.isFinite(lng) ? lng : null,
+    });
+  }
+  return list;
+}
+function getSample(n) {
+  const pool = allCities.slice().sort(() => Math.random() - 0.5);
+  const sample = [];
+  for (let i = 0; i < n; i++) {
+    sample.push({ ...pool[i % pool.length] });
+  }
+  return sample;
+}
+function makeScenario(items, mode) {
+  const arr = items.map((x) => ({ ...x }));
+  if (mode === "average") return arr.sort(() => Math.random() - 0.5);
+
+  arr.sort((a, b) => b.population - a.population);
+  if (mode === "best") {
+    const swaps = Math.max(1, Math.floor(arr.length * 0.05));
+    for (let s = 0; s < swaps; s++) {
+      const k = Math.floor(Math.random() * (arr.length - 1));
+      [arr[k], arr[k + 1]] = [arr[k + 1], arr[k]];
+    }
+    return arr;
+  }
+  return arr.reverse(); 
 }
 
-async function initDataset() {
-  try {
-    const res = await fetch(DATASET_PATH);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
+function renderCities(list, title, meta = "") {
+  if ($("total-count")) $("total-count").textContent = fmt(allCities.length);
+  if ($("table-title")) $("table-title").textContent = title;
+  if ($("active-meta")) $("active-meta").textContent = meta;
+  if (!$("city-tbody")) return;
 
-    const rawText = await res.text();
-    const lines = rawText.split(/\r?\n/).filter((l) => l.trim() !== "");
-    if (lines.length < 2) {
-      throw new Error("CSV kosong");
-    }
-
-    const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
-    const nameIdx = headers.findIndex((h) => h === "city" || h === "city_ascii" || h === "name");
-    const countryIdx = headers.findIndex((h) => h === "country");
-    const popIdx = headers.findIndex((h) => h === "population");
-    const latIdx = headers.findIndex((h) => h === "lat");
-    const lngIdx = headers.findIndex((h) => h === "lng");
-
-    const loaded = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = splitCsvLine(lines[i]);
-      const pop = parseFloat(cols[popIdx]);
-      if (!Number.isNaN(pop) && pop > 0) {
-        loaded.push({
-          name: cols[nameIdx] || "-",
-          country: cols[countryIdx] || "-",
-          population: Math.round(pop),
-          lat: parseFloat(cols[latIdx]) || 0,
-          lng: parseFloat(cols[lngIdx]) || 0,
-        });
-      }
-    }
-
-    if (loaded.length === 0) {
-      throw new Error("Data populasi tidak ditemukan");
-    }
-
-    allCities = loaded;
-    buildSample();
-    renderSortResult();
-  } catch (error) {
-    console.error("Gagal memuat dataset:", error);
-    tableInfo.textContent = "Dataset gagal dimuat";
-    tableBody.innerHTML = `
-      <tr>
-        <td colspan="6" class="empty-cell">
-          Pastikan file CSV ada di <strong>${DATASET_PATH}</strong> dan halaman dibuka melalui server lokal (seperti Live Server).
-        </td>
-      </tr>
-    `;
-  }
+  $("city-tbody").innerHTML = list.length
+    ? list.map((c, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${c.name}</strong></td>
+          <td class="num-cell">${fmt(c.population)}</td>
+          <td class="num-cell">${c.lat !== null ? c.lat.toFixed(4) : "-"}</td>
+          <td class="num-cell">${c.lng !== null ? c.lng.toFixed(4) : "-"}</td>
+        </tr>`).join("")
+    : `<tr><td colspan="5" class="empty-cell">Data kosong.</td></tr>`;
 }
 
-function buildSample() {
-  const n = parseInt(sizeSelect.value, 10);
-  const scenario = scenarioSelect.value;
+function drawChart(rows) {
+  const canvas = $("exec-chart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const { width: w, height: h } = canvas;
+  ctx.clearRect(0, 0, w, h);
 
-  const copy = allCities.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+  const pL = 65, pR = 25, pT = 20, pB = 38;
+  const plotW = w - pL - pR;
+  const plotH = h - pT - pB;
+  const maxMs = Math.max(...rows.map((r) => Math.max(r.insMs, r.mergeMs)), 0.01);
+
+  ctx.font = "12px sans-serif";
+  ctx.strokeStyle = "#334155";
+  ctx.fillStyle = "#94a3b8";
+
+  for (let i = 0; i <= 4; i++) {
+    const y = pT + plotH - (i / 4) * plotH;
+    ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y); ctx.stroke();
+    ctx.fillText(`${((maxMs / 4) * i).toFixed(2)} ms`, 6, y + 4);
   }
 
-  const sliced = copy.slice(0, Math.min(n, copy.length));
+  const step = rows.length > 1 ? plotW / (rows.length - 1) : 0;
+  rows.forEach((r, i) => ctx.fillText(`n=${r.n}`, pL + i * step - 16, h - 12));
 
-  if (scenario === "best") {
-    sliced.sort((a, b) => b.population - a.population);
-  } else if (scenario === "worst") {
-    sliced.sort((a, b) => a.population - b.population);
-  }
+  const drawLine = (pick, color) => {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    rows.forEach((r, i) => {
+      const x = pL + i * step;
+      const y = pT + plotH - (pick(r) / maxMs) * plotH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    rows.forEach((r, i) => {
+      const x = pL + i * step;
+      const y = pT + plotH - (pick(r) / maxMs) * plotH;
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+  };
 
-  activeSample = sliced;
+  drawLine((r) => r.insMs, "#3b82f6");
+  drawLine((r) => r.mergeMs, "#8b5cf6");
 }
 
-function renderSortResult() {
-  if (activeSample.length === 0) return;
+function loadSample() {
+  if (!allCities.length) return;
+  const n = Number($("sample-size-select")?.value || 100);
+  const mode = $("scenario-select")?.value || "average";
+  currentData = makeScenario(getSample(n), mode);
+  renderCities(currentData, `Sampel (${mode}) — n = ${n}`, "Dari worldcities.csv");
+}
 
-  if (algoSelect.value === "merge") {
-    sorter.setStrategy(new MergeSortStrategy());
+function sortSelected() {
+  if (!currentData.length) loadSample();
+  if (!currentData.length) return;
+
+  const key = $("strategy-select")?.value || "insertion";
+  sorter.setStrategy(strategies[key]);
+  const res = sorter.executeSort(currentData);
+
+  if (key === "insertion") {
+    if ($("ins-time")) $("ins-time").textContent = `${res.executionTimeMs.toFixed(4)} ms`;
+    if ($("ins-comp")) $("ins-comp").textContent = fmt(res.comparisons);
   } else {
-    sorter.setStrategy(new InsertionSortStrategy());
+    if ($("merge-time")) $("merge-time").textContent = `${res.executionTimeMs.toFixed(4)} ms`;
+    if ($("merge-comp")) $("merge-comp").textContent = fmt(res.comparisons);
   }
-
-  const output = sorter.executeSort(activeSample);
-
-  activeAlgoLabel.textContent = sorter.strategy.getName();
-  timeResult.textContent = `${output.executionTimeMs.toFixed(4)} ms`;
-  compResult.textContent = output.comparisons.toLocaleString("id-ID");
-  countResult.textContent = `${output.sortedCities.length} kota`;
-
-  const maxRows = Math.min(50, output.sortedCities.length);
-  tableInfo.textContent = `Menampilkan ${maxRows} dari ${output.sortedCities.length} data`;
-
-  tableBody.innerHTML = "";
-  for (let i = 0; i < maxRows; i++) {
-    const city = output.sortedCities[i];
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td class="num-col">${i + 1}</td>
-      <td class="bold-col">${escapeText(city.name)}</td>
-      <td>${escapeText(city.country)}</td>
-      <td class="right-col pop-col">${city.population.toLocaleString("en-US")}</td>
-      <td class="right-col muted-col">${city.lat.toFixed(4)}</td>
-      <td class="right-col muted-col">${city.lng.toFixed(4)}</td>
-    `;
-    tableBody.appendChild(tr);
-  }
+  renderCities(res.sortedCities, `Hasil — ${strategies[key].getName()}`, `Comp: ${fmt(res.comparisons)} | Time: ${res.executionTimeMs.toFixed(4)} ms`);
 }
 
-function escapeText(str) {
-  const span = document.createElement("span");
-  span.textContent = str;
-  return span.innerHTML;
+function compareBoth() {
+  if (!currentData.length) loadSample();
+  if (!currentData.length) return;
+
+  sorter.setStrategy(strategies.insertion);
+  const ins = sorter.executeSort(currentData);
+  sorter.setStrategy(strategies.merge);
+  const mrg = sorter.executeSort(currentData);
+
+  if ($("ins-time")) $("ins-time").textContent = `${ins.executionTimeMs.toFixed(4)} ms`;
+  if ($("ins-comp")) $("ins-comp").textContent = fmt(ins.comparisons);
+  if ($("merge-time")) $("merge-time").textContent = `${mrg.executionTimeMs.toFixed(4)} ms`;
+  if ($("merge-comp")) $("merge-comp").textContent = fmt(mrg.comparisons);
+
+  renderCities(mrg.sortedCities, `Perbandingan (n = ${currentData.length})`, `Insertion: ${ins.executionTimeMs.toFixed(4)} ms | Merge: ${mrg.executionTimeMs.toFixed(4)} ms`);
 }
 
-runBtn.addEventListener("click", () => {
-  renderSortResult();
+function runBenchmark() {
+  if (!allCities.length) return;
+  const mode = $("scenario-select")?.value || "average";
+  const rows = SIZES.map((n) => {
+    const input = makeScenario(getSample(n), mode);
+    sorter.setStrategy(strategies.insertion);
+    const ins = sorter.executeSort(input);
+    sorter.setStrategy(strategies.merge);
+    const mrg = sorter.executeSort(input);
+    return { n, mode, insMs: ins.executionTimeMs, insComp: ins.comparisons, mergeMs: mrg.executionTimeMs, mergeComp: mrg.comparisons };
+  });
+
+  if ($("benchmark-tbody")) {
+    $("benchmark-tbody").innerHTML = rows.map((r) => `
+      <tr>
+        <td><strong>${r.n}</strong></td>
+        <td>${r.mode}</td>
+        <td class="num-cell">${r.insMs.toFixed(4)}</td>
+        <td class="num-cell">${fmt(r.insComp)}</td>
+        <td class="num-cell">${r.mergeMs.toFixed(4)}</td>
+        <td class="num-cell">${fmt(r.mergeComp)}</td>
+      </tr>`).join("");
+  }
+  drawChart(rows);
+}
+
+async function init() {
+  for (const path of CSV_PATHS) {
+    try {
+      const res = await fetch(path);
+      if (!res.ok) continue;
+      allCities = parseCSV(await res.text());
+      if (allCities.length) { loadSample(); runBenchmark(); return; }
+    } catch (_) {}
+  }
+  renderCities([], "CSV belum termuat", "Jalankan lewat Live Server atau klik Upload CSV");
+}
+
+$("load-sample-btn")?.addEventListener("click", loadSample);
+$("sort-btn")?.addEventListener("click", sortSelected);
+$("compare-btn")?.addEventListener("click", compareBoth);
+$("run-benchmark-btn")?.addEventListener("click", runBenchmark);
+$("sample-size-select")?.addEventListener("change", loadSample);
+$("scenario-select")?.addEventListener("change", () => { loadSample(); runBenchmark(); });
+$("csv-file-input")?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    allCities = parseCSV(String(ev.target?.result || ""));
+    loadSample();
+    runBenchmark();
+  };
+  reader.readAsText(file);
 });
 
-shuffleBtn.addEventListener("click", () => {
-  buildSample();
-  renderSortResult();
-});
-
-sizeSelect.addEventListener("change", () => {
-  buildSample();
-  renderSortResult();
-});
-
-scenarioSelect.addEventListener("change", () => {
-  buildSample();
-  renderSortResult();
-});
-
-algoSelect.addEventListener("change", () => {
-  renderSortResult();
-});
-
-initDataset();
+init();
