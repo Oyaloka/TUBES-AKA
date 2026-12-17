@@ -1,4 +1,4 @@
-const CSV_PATH = "./data/worldcities.csv";
+const CSV_PATH = "./Data/worldcities.csv";
 
 let allCities = [];
 let sampleData = [];
