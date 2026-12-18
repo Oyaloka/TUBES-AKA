@@ -19,19 +19,21 @@ const chartLegend = document.getElementById("chartLegend");
 
 const insertionStrategy = new InsertionSortStrategy();
 const mergeStrategy = new MergeSortStrategy();
-const citySorter = new CitySorter(insertionStrategy);
 
 let allCities = [];
 let activeSample = [];
 
 function executeFromStrategies(algoKey, cities) {
   if (algoKey === "insertion") {
-    citySorter.setStrategy(insertionStrategy);
-    const res = citySorter.executeSort(cities);
+    const dataCopy = cities.slice();
+    const startTime = performance.now();
+    const comparisons = insertionStrategy.sort(dataCopy);
+    const endTime = performance.now();
+
     return {
-      sortedCities: res.sortedCities,
-      comparisons: res.comparisons,
-      executionTimeMs: res.executionTimeMs,
+      sortedCities: dataCopy,
+      comparisons,
+      executionTimeMs: endTime - startTime,
     };
   }
 
