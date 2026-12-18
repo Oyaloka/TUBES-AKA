@@ -24,18 +24,30 @@ let allCities = [];
 let activeSample = [];
 
 function executeFromStrategies(algoKey, cities) {
+  const dataCopy = cities.slice();
+
   if (algoKey === "insertion") {
-    const dataCopy = cities.slice();
     const startTime = performance.now();
     const comparisons = insertionStrategy.sort(dataCopy);
-    const endTime = performance.now();
+    const executionTimeMs = performance.now() - startTime;
 
     return {
       sortedCities: dataCopy,
       comparisons,
-      executionTimeMs: endTime - startTime,
+      executionTimeMs,
     };
   }
+
+  const startTime = performance.now();
+  const res = mergeStrategy.sort(dataCopy);
+  const executionTimeMs = performance.now() - startTime;
+
+  return {
+    sortedCities: res.sortedCities,
+    comparisons: res.comparisons,
+    executionTimeMs,
+  };
+}
 
   const res = mergeStrategy.sort(cities);
   return {
