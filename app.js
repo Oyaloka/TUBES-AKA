@@ -135,20 +135,22 @@ function shuffleArray(arr) {
   return copy;
 }
 
-function buildScenarioSample(sourceArr, n, scenario) {
-  const base = sourceArr.slice(0, Math.min(n, sourceArr.length));
+function buildScenarioSample(sourceArr, n, scenario, algoKey) {
   if (scenario === "best") {
+    const base = allCities.slice(0, Math.min(n, allCities.length));
     return base.slice().sort((a, b) => a.population - b.population);
   }
   if (scenario === "worst") {
+    const pool = algoKey === "insertion" ? allCities : sourceArr;
+    const base = pool.slice(0, Math.min(n, pool.length));
     return base.slice().sort((a, b) => b.population - a.population);
   }
-  return base;
+  return sourceArr.slice(0, Math.min(n, sourceArr.length));
 }
 
 function applyLoadedCities(cities, sourceLabel) {
   allCities = cities;
-  activeSample = allCities.slice();
+  activeSample = shuffleArray(allCities);
   tableInfo.textContent = `Sumber: ${sourceLabel} (${allCities.length} kota)`;
   runSorting();
 }
@@ -250,7 +252,7 @@ function renderChart() {
 
   const seriesList = seriesConfig.map((cfg) => {
     const values = sizes.map((n) => {
-      const sample = buildScenarioSample(activeSample, n, cfg.scenario);
+      const sample = buildScenarioSample(activeSample, n, cfg.scenario, cfg.algo);
       const res = executeFromStrategies(cfg.algo, sample);
       return Number(res.executionTimeMs) || 0;
     });
@@ -361,7 +363,7 @@ function runSorting() {
   const n = Number(sizeSelect.value) || 100;
   const scenario = scenarioSelect.value;
 
-  const sample = buildScenarioSample(activeSample, n, scenario);
+  const sample = buildScenarioSample(activeSample, n, scenario, algoKey);
   const result = executeFromStrategies(algoKey, sample);
   const timeMs = Number(result.executionTimeMs) || 0;
 
