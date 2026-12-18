@@ -48,13 +48,14 @@ class MergeSortStrategy {
 
       while (i < left.length && j < right.length) {
         comparisons++;
-        result.push(
-          left[i].population <= right[j].population ? left[i++] : right[j++]
-        );
+        if (left[i].population <= right[j].population) {
+          result.push(left[i]);
+          i++;
+        } else {
+          result.push(right[j]);
+          j++;
+        }
       }
-
-      return result.concat(left.slice(i), right.slice(j));
-    }
 
     return {
       sortedCities: mergeSort(cities),
