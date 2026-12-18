@@ -135,6 +135,22 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function buildMergeWorstInput(sortedAsc) {
+  const result = new Array(sortedAsc.length);
+  let left = 0;
+  let right = sortedAsc.length - 1;
+  let idx = 0;
+
+  while (left <= right) {
+    if (idx % 2 === 0) {
+      result[idx++] = sortedAsc[left++];
+    } else {
+      result[idx++] = sortedAsc[right--];
+    }
+  }
+  return result;
+}
+
 function buildScenarioSample(sourceArr, n, scenario, algoKey) {
   if (scenario === "best") {
     const base = allCities.slice(0, Math.min(n, allCities.length));
@@ -143,6 +159,10 @@ function buildScenarioSample(sourceArr, n, scenario, algoKey) {
   if (scenario === "worst") {
     const pool = algoKey === "insertion" ? allCities : sourceArr;
     const base = pool.slice(0, Math.min(n, pool.length));
+    if (algoKey === "merge") {
+      const asc = base.slice().sort((a, b) => a.population - b.population);
+      return buildMergeWorstInput(asc);
+    }
     return base.slice().sort((a, b) => b.population - a.population);
   }
   return sourceArr.slice(0, Math.min(n, sourceArr.length));
