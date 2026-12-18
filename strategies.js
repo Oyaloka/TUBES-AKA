@@ -34,7 +34,6 @@ class MergeSortStrategy {
 
   sort(cities) {
     let comparisons = 0;
-    const startTime = performance.now();
 
     function mergeSort(arr) {
       if (arr.length <= 1) return arr;
@@ -44,20 +43,21 @@ class MergeSortStrategy {
       const right = mergeSort(arr.slice(mid));
 
       const result = [];
-      let i = 0, j = 0;
+      let i = 0;
+      let j = 0;
 
       while (i < left.length && j < right.length) {
         comparisons++;
-        result.push(left[i].population <= right[j].population ? left[i++] : right[j++]);
+        result.push(
+          left[i].population <= right[j].population ? left[i++] : right[j++]
+        );
       }
 
       return result.concat(left.slice(i), right.slice(j));
     }
 
-    const sortedCities = mergeSort(cities.slice());
     return {
-      sortedCities,
-      executionTimeMs: performance.now() - startTime,
+      sortedCities: mergeSort(cities),
       comparisons,
     };
   }
