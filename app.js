@@ -1,5 +1,4 @@
 const DEFAULT_CSV_PATH = "./Data/worldcities.csv";
-const C_OP_SEC = 0.625e-9;
 
 const algoSelect = document.getElementById("algoSelect");
 const sizeSelect = document.getElementById("sizeSelect");
@@ -36,12 +35,12 @@ function executeFromStrategies(algoKey, cities) {
     };
   }
 
-  return mergeStrategy.sort(cities);
-}
-
-function calculateTnSec(comparisons) {
-  const safeComp = Math.max(0, Number(comparisons) || 0);
-  return C_OP_SEC * safeComp;
+  const res = mergeStrategy.sort(cities);
+  return {
+    sortedCities: res.sortedCities,
+    comparisons: res.comparisons,
+    executionTimeMs: res.executionTimeMs,
+  };
 }
 
 function splitCSVLine(line) {
@@ -185,6 +184,7 @@ async function loadDefaultDataset() {
         </td>
       </tr>
     `;
+    renderChart();
   }
 }
 
@@ -246,7 +246,7 @@ function renderChart() {
     const values = sizes.map((n) => {
       const sample = buildScenarioSample(activeSample, n, cfg.scenario);
       const res = executeFromStrategies(cfg.algo, sample);
-      return calculateTnSec(res.comparisons);
+      return Number(res.executionTimeMs) || 0;
     });
     return { ...cfg, values };
   });
@@ -272,7 +272,7 @@ function renderChart() {
   const plotH = height - padTop - padBottom;
 
   const allVals = seriesList.flatMap((s) => s.values);
-  const maxVal = Math.max(...allVals, 1e-12);
+  const maxVal = Math.max(...allVals, 1e-6);
 
   ctx.font = "11px sans-serif";
   ctx.textAlign = "right";
@@ -292,7 +292,7 @@ function renderChart() {
     ctx.stroke();
 
     ctx.fillStyle = "#b9a5dc";
-    ctx.fillText(val.toExponential(2), padLeft - 10, y);
+    ctx.fillText(`${val.toFixed(3)} ms`, padLeft - 10, y);
   }
 
   ctx.textAlign = "center";
@@ -357,14 +357,14 @@ function runSorting() {
 
   const sample = buildScenarioSample(activeSample, n, scenario);
   const result = executeFromStrategies(algoKey, sample);
-  const tnSec = calculateTnSec(result.comparisons);
+  const timeMs = Number(result.executionTimeMs) || 0;
 
   activeAlgoLabel.textContent =
     algoKey === "insertion"
       ? insertionStrategy.getName()
       : mergeStrategy.getName();
-  timeResult.textContent = `${(tnSec * 1000).toFixed(6)} ms`;
-  timeSecResult.textContent = `${tnSec.toExponential(4)} detik`;
+  timeResult.textContent = `${timeMs.toFixed(6)} ms`;
+  timeSecResult.textContent = `${(timeMs / 1000).toExponential(4)} detik`;
   compResult.textContent = Number(result.comparisons).toLocaleString("id-ID");
   countResult.textContent = `${result.sortedCities.length} kota`;
 
