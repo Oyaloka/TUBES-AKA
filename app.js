@@ -136,19 +136,16 @@ function shuffleArray(arr) {
 }
 
 function buildMergeWorstInput(sortedAsc) {
-  const result = new Array(sortedAsc.length);
-  let left = 0;
-  let right = sortedAsc.length - 1;
-  let idx = 0;
+  if (sortedAsc.length <= 1) return sortedAsc;
 
-  while (left <= right) {
-    if (idx % 2 === 0) {
-      result[idx++] = sortedAsc[left++];
-    } else {
-      result[idx++] = sortedAsc[right--];
-    }
+  const left = [];
+  const right = [];
+  for (let i = 0; i < sortedAsc.length; i++) {
+    if (i % 2 === 0) left.push(sortedAsc[i]);
+    else right.push(sortedAsc[i]);
   }
-  return result;
+
+  return buildMergeWorstInput(left).concat(buildMergeWorstInput(right));
 }
 
 function buildScenarioSample(sourceArr, n, scenario, algoKey) {
