@@ -57,6 +57,9 @@ class MergeSortStrategy {
         }
       }
 
+      return result.concat(left.slice(i), right.slice(j));
+    }
+
     return {
       sortedCities: mergeSort(cities),
       comparisons,
