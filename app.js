@@ -148,7 +148,7 @@ function buildScenarioSample(sourceArr, n, scenario) {
 
 function applyLoadedCities(cities, sourceLabel) {
   allCities = cities;
-  activeSample = shuffleArray(allCities);
+  activeSample = allCities.slice();
   tableInfo.textContent = `Sumber: ${sourceLabel} (${allCities.length} kota)`;
   runSorting();
 }
