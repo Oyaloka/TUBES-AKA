@@ -49,14 +49,6 @@ function executeFromStrategies(algoKey, cities) {
   };
 }
 
-  const res = mergeStrategy.sort(cities);
-  return {
-    sortedCities: res.sortedCities,
-    comparisons: res.comparisons,
-    executionTimeMs: res.executionTimeMs,
-  };
-}
-
 function splitCSVLine(line) {
   const result = [];
   let current = "";
