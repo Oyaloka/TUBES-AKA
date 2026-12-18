@@ -269,12 +269,20 @@ function renderChart() {
 
   const seriesList = seriesConfig.map((cfg) => {
     const values = sizes.map((n) => {
-      const sample = buildScenarioSample(activeSample, n, cfg.scenario, cfg.algo);
-      const res = executeFromStrategies(cfg.algo, sample);
-      return Number(res.executionTimeMs) || 0;
-    });
-    return { ...cfg, values };
+      if (cfg.scenario === "average") {
+      const bestSample = buildScenarioSample(activeSample, n, "best", cfg.algo);
+      const worstSample = buildScenarioSample(activeSample, n, "worst", cfg.algo);
+      const bestRes = executeFromStrategies(cfg.algo, bestSample);
+      const worstRes = executeFromStrategies(cfg.algo, worstSample);
+      return ((Number(bestRes.executionTimeMs) || 0) + (Number(worstRes.executionTimeMs) || 0)) / 2;
+    }
+
+    const sample = buildScenarioSample(activeSample, n, cfg.scenario, cfg.algo);
+    const res = executeFromStrategies(cfg.algo, sample);
+    return Number(res.executionTimeMs) || 0;
   });
+  return { ...cfg, values };
+});
 
   chartLegend.innerHTML = seriesList
     .map(
@@ -381,7 +389,27 @@ function runSorting() {
   const scenario = scenarioSelect.value;
 
   const sample = buildScenarioSample(activeSample, n, scenario, algoKey);
-  const result = executeFromStrategies(algoKey, sample);
+  let result;
+if (scenario === "average") {
+  const bestRes = executeFromStrategies(
+    algoKey,
+    buildScenarioSample(activeSample, n, "best", algoKey)
+  );
+  const worstRes = executeFromStrategies(
+    algoKey,
+    buildScenarioSample(activeSample, n, "worst", algoKey)
+  );
+  result = {
+    sortedCities: bestRes.sortedCities,
+    comparisons: (Number(bestRes.comparisons) + Number(worstRes.comparisons)) / 2,
+    executionTimeMs: (Number(bestRes.executionTimeMs) + Number(worstRes.executionTimeMs)) / 2,
+  };
+} else {
+  result = executeFromStrategies(
+    algoKey,
+    buildScenarioSample(activeSample, n, scenario, algoKey)
+  );
+}
   const timeMs = Number(result.executionTimeMs) || 0;
 
   activeAlgoLabel.textContent =
