@@ -36,73 +36,29 @@ class MergeSortStrategy {
     let comparisons = 0;
     const startTime = performance.now();
 
-    function mergeSort(v) {
-      if (v.length <= 1) {
-        return v;
-      }
+    function mergeSort(arr) {
+      if (arr.length <= 1) return arr;
 
-      const m = Math.floor(v.length / 2);
-      const a = mergeSort(v.slice(0, m));
-      const b = mergeSort(v.slice(m));
-      const r = [];
+      const mid = Math.floor(arr.length / 2);
+      const left = mergeSort(arr.slice(0, mid));
+      const right = mergeSort(arr.slice(mid));
 
-      let i = 0;
-      let j = 0;
+      const result = [];
+      let i = 0, j = 0;
 
-      while (i < a.length && j < b.length) {
+      while (i < left.length && j < right.length) {
         comparisons++;
-        if (a[i].population <= b[j].population) {
-          r.push(a[i]);
-          i++;
-        } else {
-          r.push(b[j]);
-          j++;
-        }
+        result.push(left[i].population <= right[j].population ? left[i++] : right[j++]);
       }
 
-      while (i < a.length) {
-        r.push(a[i]);
-        i++;
-      }
-
-      while (j < b.length) {
-        r.push(b[j]);
-        j++;
-      }
-
-      return r;
+      return result.concat(left.slice(i), right.slice(j));
     }
 
     const sortedCities = mergeSort(cities.slice());
-    const endTime = performance.now();
-
     return {
-      sortedCities: sortedCities,
-      executionTimeMs: endTime - startTime,
-      comparisons: comparisons,
-    };
-  }
-}
-class CitySorter {
-  constructor(strategy) {
-    this.strategy = strategy;
-  }
-
-  setStrategy(strategy) {
-    this.strategy = strategy;
-  }
-
-  executeSort(cities) {
-    const dataCopy = cities.slice();
-
-    const startTime = performance.now();
-    const comparisons = this.strategy.sort(dataCopy);
-    const endTime = performance.now();
-
-    return {
-      sortedCities: dataCopy,
-      executionTimeMs: endTime - startTime,
-      comparisons: comparisons,
+      sortedCities,
+      executionTimeMs: performance.now() - startTime,
+      comparisons,
     };
   }
 }
